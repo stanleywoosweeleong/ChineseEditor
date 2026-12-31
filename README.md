@@ -40,3 +40,9 @@ The editable source is in `app/`. Run `npm run publish:prepare` and commit the u
 Formatting lives in the Settings dialog on every screen: writing direction, imported fonts, text size, spacing, ink, paper size and finish. The panel closes with its close button, Escape, or a tap outside; keyboard focus returns to Settings. Below 768 px, one Write / Preview switch replaces the tab bar. Wider screens show writing and preview side by side. The same draft and settings survive these view changes.
 
 Phone controls use readable text and at least 44 px touch targets. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, retained fonts and drafts, and export dimensions.
+
+## Character spacing 字距
+
+Settings includes a character-spacing adjustment from −0.10 to +1.00 em, with a reset to zero. Horizontal and vertical values are saved separately, independent of line/column spacing. Horizontal text is shaped as complete lines with the selected font; zero preserves its natural kerning. Current browsers apply additional spacing with Canvas letterSpacing, and wrapping measures the same font and spacing used for drawing. Older browsers without Canvas letterSpacing use measured grapheme positions when spacing is nonzero; zero still uses whole shaped lines.
+
+Vertical Chinese uses upright em cells because Canvas does not expose OpenType vertical advances. Zero means one em between character centers; this is not native vertical-metric kerning. Existing drafts migrate to +0.28 em vertically to preserve the previous 1.28-em rhythm. New drafts start at zero. Fonts with unusual ink overhangs or missing characters can still require adjustment. Preview and export share the same layout function and wait for the font to load.
