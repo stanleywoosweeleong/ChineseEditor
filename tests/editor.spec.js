@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+test('writing, persistence, page dimensions, overflow and mobile layout',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('./');await expect(page.locator('#page')).toHaveJSProperty('width',1191);
+ await page.locator('#text').fill('山水之間\n心有清風');await page.locator('[data-direction="horizontal"]').click();await page.reload();
+ await expect(page.locator('#text')).toHaveValue('山水之間\n心有清風');await expect(page.locator('[data-direction="horizontal"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2480 × 3508');
+ const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();const d=await downloadPromise;const b=fs.readFileSync(await d.path());expect(b.readUInt32BE(16)).toBe(2480);expect(b.readUInt32BE(20)).toBe(3508);
+ await page.locator('#share').click();await expect(page.locator('#export-status')).toContainText('Download the PNG');await page.locator('#close-dialog').click();
+ await page.locator('[data-size="Letter"]').click();await page.locator('[data-paper="sized"]').click();await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2550 × 3300');await page.locator('#close-dialog').click();
+ await page.locator('#text').fill('墨'.repeat(3000));await expect(page.locator('#overflow')).toContainText('Page is full');await page.locator('#export').click();await expect(page.locator('#export-status')).toContainText('exceeds one page');await expect(page.locator('#download')).toBeDisabled();await page.locator('#close-dialog').click();
+ await page.locator('#text').fill('山水之間\n心有清風');await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);await page.screenshot({path:'/workspace/inkstone/mobile.png',fullPage:true});expect(errors).toEqual([]);
+});
+test('imported font persists and can be removed',async({page})=>{
+ await page.goto('./');const fontDir='node_modules/@fontsource/noto-serif-sc/files/';const file=fs.readdirSync(fontDir).find(f=>f.endsWith('.woff2'));await page.locator('#font-file').setInputFiles(fontDir+file);await expect(page.locator('.font-row')).toHaveCount(1);const font=await page.locator('#font').inputValue();await page.reload();await expect(page.locator('.font-row')).toHaveCount(1);await expect(page.locator('#font')).toHaveValue(font);await page.locator('.font-row button').click();await expect(page.locator('.font-row')).toHaveCount(0);await page.reload();await expect(page.locator('.font-row')).toHaveCount(0);
+});
+test('default desktop',async({page})=>{await page.setViewportSize({width:1440,height:1080});await page.goto('./');await page.waitForFunction(()=>document.querySelector('#page').width>1000);await page.screenshot({path:'/workspace/inkstone/desktop.png',fullPage:true});});
+
+test('native file sharing passes the generated PNG',async({page})=>{
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});Object.defineProperty(navigator,'share',{value:async(data)=>{window.shared={name:data.files[0].name,type:data.files[0].type,size:data.files[0].size};},configurable:true});});
+ await page.goto('./');await page.locator('#export').click();await expect(page.locator('#share')).toBeEnabled();await page.locator('#share').click();const shared=await page.evaluate(()=>window.shared);expect(shared.type).toBe('image/png');expect(shared.size).toBeGreaterThan(1000);await expect(page.locator('#export-status')).toContainText('Share sheet closed');
+});
