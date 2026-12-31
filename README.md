@@ -35,6 +35,8 @@ This is a single-page editor with character-based Chinese line wrapping. It does
 
 The editable source is in `app/`. Run `npm run publish:prepare` and commit the updated root `index.html` and `assets/` when publishing. These generated files support the existing main-branch Pages setup. Pushes also build and deploy through `.github/workflows/pages.yml`. Vite uses the `/ChineseEditor/` base path. The public app is at https://stanleywoosweeleong.github.io/ChineseEditor/. Run the development server on port 3000 and open `/ChineseEditor/` locally.
 
-## Mobile layout
+## Minimal layout and settings
 
-Below 768 px, Write / Preview / Style navigation keeps the editor close at hand without scrolling past the paper. These views share the same draft and controls. Form fields use readable sizes, interactive controls have at least 44 px touch targets, and export dialogs fit the available viewport. Wider screens retain the side-by-side editor. `tests/mobile.spec.js` covers phone widths, tablet layout, rotation, draft retention, and export dimensions.
+Formatting lives in the Settings dialog on every screen: writing direction, imported fonts, text size, spacing, ink, paper size and finish. The panel closes with its close button, Escape, or a tap outside; keyboard focus returns to Settings. Below 768 px, one Write / Preview switch replaces the tab bar. Wider screens show writing and preview side by side. The same draft and settings survive these view changes.
+
+Phone controls use readable text and at least 44 px touch targets. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, retained fonts and drafts, and export dimensions.

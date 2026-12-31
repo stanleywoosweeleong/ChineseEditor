@@ -16,32 +16,46 @@ sidebar.prepend(writing);
 const styling = document.createElement('div');
 styling.className = 'styling-controls';
 sidebar.querySelectorAll('section, .local-note').forEach(node => styling.append(node));
-sidebar.append(styling);
-const paperControls = $('.paper-controls');
-const paperHome = document.createComment('paper controls');
-paperControls.before(paperHome);
-const mobileNav = document.createElement('nav');
-mobileNav.className = 'mobile-nav';
-mobileNav.setAttribute('aria-label', 'Editor views');
-mobileNav.innerHTML = ['write', 'preview', 'style'].map(view => `<button type="button" data-view="${view}" aria-pressed="${view === 'write'}">${{write:'Write 寫', preview:'Preview 覽', style:'Style 設'}[view]}</button>`).join('');
-$('header').after(mobileNav);
+const settings = document.createElement('dialog');
+settings.id = 'settings-dialog';
+settings.setAttribute('aria-labelledby', 'settings-title');
+settings.innerHTML = `<div class="settings-heading"><h2 id="settings-title">Settings <small>設定</small></h2><button id="close-settings" class="close" aria-label="Close settings" autofocus>×</button></div>`;
+styling.append($('.paper-controls'));
+settings.append(styling);
+document.body.append(settings);
+const settingsButton = document.createElement('button');
+settingsButton.id = 'settings';
+settingsButton.className = 'icon-button';
+settingsButton.setAttribute('aria-label', 'Settings');
+settingsButton.setAttribute('title', 'Settings');
+settingsButton.setAttribute('aria-haspopup', 'dialog');
+settingsButton.setAttribute('aria-controls', 'settings-dialog');
+settingsButton.setAttribute('aria-expanded', 'false');
+settingsButton.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/></svg>';
+$('.header-actions').append(settingsButton);
+settingsButton.onclick = () => { settings.showModal(); settingsButton.setAttribute('aria-expanded','true'); document.body.classList.add('settings-open'); };
+$('#close-settings').onclick = () => settings.close();
+settings.addEventListener('close', () => { settingsButton.setAttribute('aria-expanded','false'); document.body.classList.remove('settings-open'); settingsButton.focus(); });
+settings.addEventListener('click', event => { if(event.target !== settings) return; const rect=settings.getBoundingClientRect(); if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) settings.close(); });
+const viewToggle = document.createElement('button');
+viewToggle.id = 'view-toggle';
+viewToggle.className = 'view-toggle';
+viewToggle.textContent = 'Preview';
+viewToggle.setAttribute('aria-label', 'Show preview');
+$('.header-actions').prepend(viewToggle);
 document.body.dataset.view = 'write';
-mobileNav.querySelectorAll('button').forEach(button => button.onclick = () => {
+viewToggle.onclick = () => {
   document.activeElement?.blur();
-  document.body.dataset.view = button.dataset.view;
-  mobileNav.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  window.scrollTo({top: 0, behavior: 'instant'});
-});
+  const preview = document.body.dataset.view !== 'preview';
+  document.body.dataset.view = preview ? 'preview' : 'write';
+  viewToggle.textContent = preview ? 'Write' : 'Preview';
+  viewToggle.setAttribute('aria-label', preview ? 'Show writing' : 'Show preview');
+  window.scrollTo({top:0, behavior:'instant'});
+};
+$('#export').setAttribute('aria-label', 'Export and share');
+$('#export').innerHTML = `<span class="export-label">Export & share</span>${shareIcon}`;
 const mobileLayout = matchMedia('(max-width: 767px)');
-function syncMobileLayout() {
-  if (mobileLayout.matches) {
-    styling.append(paperControls);
-    document.body.classList.remove('focused');
-    $('#focus span').textContent = 'Focus';
-  } else paperHome.after(paperControls);
-}
-mobileLayout.addEventListener('change', syncMobileLayout);
-syncMobileLayout();
+mobileLayout.addEventListener('change', () => { if(mobileLayout.matches) { document.body.classList.remove('focused'); $('#focus span').textContent='Focus'; } });
 
 for(const key of ['title','text','font','fontSize','spacing']) $('#'+key).value=state[key];
 function notify(message){$('#toast').textContent=message;$('#toast').classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').classList.remove('show'),4500);}

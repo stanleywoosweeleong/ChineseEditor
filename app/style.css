@@ -40,3 +40,36 @@ button{touch-action:manipulation}
 }
 @media(max-width:350px){header{padding-inline:12px}.brand{font-size:20px}.brand-cn{display:none}.header-actions .primary{padding:10px;font-size:11px}.inks{gap:5px}.inks>span{font-size:10px}.finishes button{padding:7px;gap:7px}.finishes small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Keep formatting in one accessible settings dialog on every screen. */
+.icon-button,.view-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid #d9dfd1;border-radius:5px;background:transparent;color:#43543d;padding:10px}
+.icon-button:hover,.view-toggle:hover{background:#e8eddf}.view-toggle{display:none}
+.header-actions{gap:12px}#export{display:inline-flex;align-items:center;gap:12px}#export .export-label{margin:0}
+body.settings-open{overflow:hidden}
+#settings-dialog{width:min(460px,calc(100% - 32px));max-width:460px;max-height:calc(100dvh - 32px);padding:0;overflow:auto;overscroll-behavior:contain}
+.settings-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:#faf9f3;border-bottom:1px solid #e1e5d9;padding:16px 22px}
+.settings-heading h2{margin:0;font:24px Georgia,serif}.settings-heading small{font:12px 'Noto Serif SC',serif;color:#89927d;margin-left:10px}
+#close-settings{position:static;width:44px;height:44px}
+#settings-dialog .styling-controls{display:flex;flex-direction:column;padding:24px}
+#settings-dialog section:first-child{margin-top:0;padding-top:0;border-top:0}
+#settings-dialog .paper-controls{display:flex;flex-direction:column;width:100%;gap:22px;margin:24px 0 0;padding-top:22px}
+#settings-dialog .local-note{order:5;margin-top:24px}
+#settings-dialog .section-heading{font-size:14px}#settings-dialog .text-button{min-height:44px;font-size:13px;padding:8px}
+#settings-dialog select{min-height:48px;font-size:16px}#settings-dialog input[type=range]{height:44px;margin:3px 0}
+#settings-dialog .range-label{font-size:14px}#settings-dialog .hint{font-size:12px}
+#settings-dialog .segments button{min-height:64px;font-size:14px}#settings-dialog .segments small{font-size:11px}
+#settings-dialog .ink{width:44px;height:44px;flex-shrink:0;border-width:12px}#settings-dialog .inks{gap:8px}
+#settings-dialog .small-segments button,#settings-dialog .finishes button{flex:1;min-height:64px;font-size:14px;padding:10px}
+#settings-dialog .small-segments small,#settings-dialog .finishes small{font-size:11px;line-height:1.4}
+#settings-dialog .control-label{font-size:11px}#settings-dialog .font-row button{min-height:44px;font-size:12px}
+body[data-view=write] #settings-dialog .styling-controls{display:flex}
+@media(min-width:768px){aside textarea{height:calc(100dvh - 290px);min-height:280px}.workspace footer{margin-top:24px}}
+@media(max-width:767px){
+  header{gap:8px}.header-actions{gap:8px}.view-toggle{display:inline-flex;font-size:12px;padding:10px}
+  #export{width:44px;min-width:44px;padding:0;justify-content:center}#export .export-label{display:none}#export svg{width:20px;height:20px}
+  main,aside{min-height:calc(100svh - 68px)}
+  textarea{height:clamp(240px,58svh,640px)}
+  .brand-cn{display:none}.brand{font-size:22px}.seal{font-size:22px}
+  #settings-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px);border-radius:12px}
+  #settings-dialog .styling-controls{padding:20px}#settings-dialog .settings-heading{padding:12px 16px}
+}
+@media(max-width:350px){.brand{gap:6px;font-size:19px}.seal{font-size:20px}.header-actions{gap:5px}.view-toggle{font-size:11px;padding:8px}#settings-dialog .styling-controls{padding:16px}#settings-dialog .inks{gap:5px}}
