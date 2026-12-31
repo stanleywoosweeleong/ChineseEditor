@@ -1,17 +1,32 @@
 {
   "id": "/ChineseEditor/inkstone",
-  "name": "Inkstone 墨石 — Chinese Editor",
-  "short_name": "Inkstone 墨石",
-  "description": "A quiet Chinese writing editor with vertical text, custom fonts and xuan paper exports.",
-  "lang": "en",
+  "name": "墨石｜中文書寫",
+  "short_name": "墨石",
+  "description": "靜心書寫中文，支援直書、橫書、自訂字型與宣紙圖片匯出。",
+  "lang": "zh-Hant",
   "start_url": "/ChineseEditor/?source=pwa",
   "scope": "/ChineseEditor/",
   "display": "standalone",
   "background_color": "#f5f3ed",
   "theme_color": "#394d3b",
   "icons": [
-    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
-    {"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

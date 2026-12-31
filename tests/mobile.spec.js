@@ -14,7 +14,7 @@ for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024]]) {
   await page.locator('#close-settings').click();
   if(mobile){await page.locator('#view-toggle').click();
   }
-  await expect(page.locator('#page')).toBeVisible();await expect(page.locator('#paper-caption')).toContainText('Letter');
+  await expect(page.locator('#page')).toBeVisible();await expect(page.locator('#paper-caption')).toContainText('美式信紙');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2550 × 3300');
   const box=await page.locator('#export-dialog').boundingBox();expect(box.width).toBeLessThanOrEqual(width);expect(box.height).toBeLessThanOrEqual(height);

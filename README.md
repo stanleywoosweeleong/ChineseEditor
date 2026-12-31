@@ -56,3 +56,9 @@ Vertical Chinese uses upright em cells because Canvas does not expose OpenType v
 - Updates install as a complete release and wait for **Settings → App & offline → Update & reload**, or until old tabs close. No automatic reload interrupts writing. Drafts and custom fonts stay in localStorage/IndexedDB. The previous cache is retained for older tabs; cleanup only touches Inkstone's namespaced caches.
 - Install using the browser menu where supported. On iPhone, use Safari's Share → Add to Home Screen. Browser install UI varies. Sending a WhatsApp message still requires connectivity.
 - Both the workflow artifact and branch-based Pages output include the manifest, worker and icons. `npm run publish:prepare` refreshes the committed published files.
+
+## Interface language and readability
+
+The interface and installation name use Traditional Chinese (`zh-Hant`). Controls, accessibility labels, sharing messages and offline/update status are localized. Technical file-format identifiers and the A4 designation remain where necessary; user writing, custom titles and imported font filenames are not translated. The two legacy built-in English document titles migrate to Chinese. The manifest ID and storage keys remain stable.
+
+UI labels use darker colors and medium/semibold system fonts. Mobile helper text is larger, and representative labels are tested against a 4.5:1 contrast minimum. Artwork still uses the selected custom font and ink settings.

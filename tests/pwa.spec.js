@@ -12,7 +12,7 @@ test('offline app, Chinese fonts, imported fonts and export survive reload witho
  expect(await page.evaluate(async()=> (await navigator.serviceWorker.getRegistration()).scope)).toContain('/ChineseEditor/');
  await page.locator('#text').fill('離線書寫\n清風徐來');await page.locator('#settings').click();
  const dir='node_modules/@fontsource/noto-serif-sc/files/';const font=fs.readdirSync(dir).find(f=>f.includes('-latin-400-normal.woff2'));await page.locator('#font-file').setInputFiles(dir+font);await expect(page.locator('.font-row')).toHaveCount(1);const selected=await page.locator('#font').inputValue();
- await expect(page.locator('#offline-status')).toContainText('Ready offline');
+ await expect(page.locator('#offline-status')).toContainText('可離線使用');
  await context.setOffline(true);await page.reload();await expect(page.locator('#text')).toHaveValue('離線書寫\n清風徐來');await page.locator('#settings').click();await expect(page.locator('#font')).toHaveValue(selected);
  await page.locator('#font').selectOption('Noto Sans SC');await page.locator('#close-settings').click();await page.locator('#text').fill('離線新增漢字：龍鳳山河');
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2480 × 3508');
@@ -40,7 +40,7 @@ test('an available update waits for approval and preserves the draft',async({pag
   await page.goto(`http://127.0.0.1:${server.address().port}/ChineseEditor/`);await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await page.locator('#text').fill('更新後保留的文字');await page.locator('#settings').click();
   update=true;await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
-  await expect(page.locator('#app-update')).toBeVisible();await expect(page.locator('#offline-status')).toContainText('update is ready');
+  await expect(page.locator('#app-update')).toBeVisible();await expect(page.locator('#offline-status')).toContainText('新版本已準備好');
   expect(await page.evaluate(()=>localStorage.getItem('inkstone-draft'))).toContain('更新後保留的文字');
   await Promise.all([page.waitForEvent('load'),page.locator('#app-update').click()]);
   await expect(page.locator('#text')).toHaveValue('更新後保留的文字');

@@ -74,3 +74,20 @@ body[data-view=write] #settings-dialog .styling-controls{display:flex}
 }
 @media(max-width:350px){.brand{gap:6px;font-size:19px}.seal{font-size:20px}.header-actions{gap:5px}.view-toggle{font-size:11px;padding:8px}#settings-dialog .styling-controls{padding:16px}#settings-dialog .inks{gap:5px}}
 .tracking-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.tracking-footer .hint{margin:0;max-width:75%}.tracking-footer button{white-space:nowrap}
+/* Readable Traditional Chinese interface; artwork retains its own ink and font. */
+body{font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;color:#29372b;font-weight:500}
+button,input,select{font-weight:600}
+.brand{font-family:"Noto Serif SC",serif;font-weight:600;letter-spacing:2px}
+.tagline,.panel-heading,.eyebrow,.section-heading>span,.control-label{color:#56634e;font-weight:600}
+.hint,.local-note,.local-note span,.text-footer,.page-caption,footer,footer span,#saved,.inks>span{color:#58644f}
+.text-button,.quiet-button,.view-toggle,.icon-button{color:#385037;font-weight:600}
+.section-heading,.range-label{font-weight:600;color:#2f402f}
+.range-label span,.range-label output{color:#53624b}
+.segments button,.small-segments button,.finishes button{color:#4a5b41}
+.small-segments small,.finishes small,.settings-heading small{color:#59664f}
+.title-input{font-family:"Noto Serif SC",serif;font-weight:600;color:#29372b}
+textarea{color:#354330;font-weight:500}
+dialog p{color:#53614a}h1,h2{font-family:"Noto Serif SC",serif;color:#293c2b}
+#settings-dialog .hint{color:#53614a;font-weight:500}
+@media(max-width:767px){.panel-heading,.eyebrow,.control-label{font-size:12px;letter-spacing:1px}.hint,.local-note span,#settings-dialog .hint{font-size:13px}.page-caption,footer{font-size:12px}.text-footer{font-size:13px}.brand{font-size:23px}.view-toggle{font-size:14px}.segments small,#settings-dialog .segments small,.small-segments small,.finishes small,#settings-dialog .small-segments small,#settings-dialog .finishes small{font-size:12px}}
+h1,h2,.settings-heading h2{font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;font-weight:600}
