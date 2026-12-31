@@ -7,10 +7,46 @@ let state={...defaults};try{Object.assign(state,JSON.parse(localStorage.getItem(
 let fonts=[],db,renderToken=0,overflow=false,prepared=null;
 const shareIcon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>';
 $('#app').innerHTML=`<header><a class="brand" href="./"><span class="seal">墨</span><span>inkstone<span class="brand-cn">墨 石</span></span></a><span class="tagline">A quiet place for words.</span><div class="header-actions"><span id="saved">● Saved on this device</span><button id="export" class="primary">Export & share <span>${shareIcon}</span></button></div></header><main><aside><div class="panel-heading"><span>YOUR WORDS</span><span>文</span></div><input id="title" aria-label="Document title" class="title-input" maxlength="80"><textarea id="text" aria-label="Your writing" spellcheck="false" placeholder="從一個字開始…"></textarea><div class="text-footer"><span id="count"></span><button id="reset" class="text-button">New page</button></div><section><div class="section-heading">Writing direction <span>書寫</span></div><div class="segments"><button data-direction="vertical"><b>↓</b> Vertical <small>Right to left</small></button><button data-direction="horizontal"><b>→</b> Horizontal <small>Left to right</small></button></div></section><section><div class="section-heading">Typeface <button id="import" class="text-button">＋ Add fonts</button></div><select id="font" aria-label="Typeface"><option value="Noto Serif SC">思源宋體 · Noto Serif</option><option value="Noto Sans SC">思源黑體 · Noto Sans</option></select><input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2" multiple hidden><p class="hint" id="font-hint">Your own fonts, kept on this device.</p><div id="font-list"></div><label class="range-label" for="fontSize">Text size <span><output id="fontSize-value"></output> px</span></label><input id="fontSize" type="range" min="18" max="64"><label class="range-label" for="spacing">Line spacing <output id="spacing-value"></output></label><input id="spacing" type="range" min="1.2" max="2.8" step="0.1"></section><section><div class="section-heading">Ink <span>墨色</span></div><div class="inks">${['#303a32','#202020','#666957','#80433a'].map((c,i)=>`<button class="ink" data-ink="${c}" style="--ink:${c}" aria-label="${['Pine ink','Black ink','Moss ink','Cinnabar ink'][i]}"></button>`).join('')}<span>Gentle on paper.</span></div></section><div class="local-note">◇ &nbsp; A little space, just for you.<br><span>Writing and fonts stay in your browser.</span></div></aside><div class="workspace"><div class="workspace-toolbar"><div><span class="eyebrow">THE WRITING ROOM</span><h1>A little ink. A little stillness.</h1></div><button id="focus" class="quiet-button">⛶ <span>Focus</span></button></div><div class="canvas-space"><canvas id="page" aria-label="Your paper preview"></canvas></div><div class="page-caption"><span id="paper-caption"></span><span id="overflow" role="status"></span><span>ONE PAGE, MANY POSSIBILITIES</span></div><div class="paper-controls"><div class="paper-group"><span class="control-label">PAPER SIZE</span><div class="small-segments"><button data-size="A4">A4 <small>210 × 297 mm</small></button><button data-size="Letter">Letter <small>8.5 × 11 in</small></button></div></div><div class="paper-group"><span class="control-label">PAPER FINISH</span><div class="finishes"><button data-paper="raw"><i class="swatch raw"></i><span>生宣 <small>Raw · softly textured</small></span></button><button data-paper="sized"><i class="swatch sized"></i><span>熟宣 <small>Sized · smooth & warm</small></span></button></div></div></div><footer>Made for unhurried thoughts. <span>慢 慢 寫，靜 靜 想。</span></footer></div></main><dialog id="export-dialog"><button id="close-dialog" class="close" aria-label="Close export">×</button><span class="eyebrow">FROM INK TO IMAGE</span><h2>A page worth sharing.</h2><p>Your paper, texture and type, together in a high-resolution PNG.</p><div id="export-details"></div><button id="download" class="primary">↓ Download PNG</button><button id="share" class="share-button">${shareIcon} Share to WhatsApp</button><p class="hint">Choose WhatsApp in your device’s share sheet. If file sharing is unavailable, download the image and attach it in WhatsApp.</p><p id="export-status" role="status"></p></dialog><div id="toast" role="status"></div>`;
+// Mobile views reuse the same controls and draft; no duplicate editor state.
+const sidebar = $('aside');
+const writing = document.createElement('div');
+writing.className = 'writing-controls';
+while (sidebar.firstElementChild && sidebar.firstElementChild.tagName !== 'SECTION') writing.append(sidebar.firstElementChild);
+sidebar.prepend(writing);
+const styling = document.createElement('div');
+styling.className = 'styling-controls';
+sidebar.querySelectorAll('section, .local-note').forEach(node => styling.append(node));
+sidebar.append(styling);
+const paperControls = $('.paper-controls');
+const paperHome = document.createComment('paper controls');
+paperControls.before(paperHome);
+const mobileNav = document.createElement('nav');
+mobileNav.className = 'mobile-nav';
+mobileNav.setAttribute('aria-label', 'Editor views');
+mobileNav.innerHTML = ['write', 'preview', 'style'].map(view => `<button type="button" data-view="${view}" aria-pressed="${view === 'write'}">${{write:'Write 寫', preview:'Preview 覽', style:'Style 設'}[view]}</button>`).join('');
+$('header').after(mobileNav);
+document.body.dataset.view = 'write';
+mobileNav.querySelectorAll('button').forEach(button => button.onclick = () => {
+  document.activeElement?.blur();
+  document.body.dataset.view = button.dataset.view;
+  mobileNav.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  window.scrollTo({top: 0, behavior: 'instant'});
+});
+const mobileLayout = matchMedia('(max-width: 767px)');
+function syncMobileLayout() {
+  if (mobileLayout.matches) {
+    styling.append(paperControls);
+    document.body.classList.remove('focused');
+    $('#focus span').textContent = 'Focus';
+  } else paperHome.after(paperControls);
+}
+mobileLayout.addEventListener('change', syncMobileLayout);
+syncMobileLayout();
+
 for(const key of ['title','text','font','fontSize','spacing']) $('#'+key).value=state[key];
 function notify(message){$('#toast').textContent=message;$('#toast').classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').classList.remove('show'),4500);}
 function save(){prepared=null;try{localStorage.setItem('inkstone-draft',JSON.stringify(state));$('#saved').textContent='● Saved on this device';}catch{$('#saved').textContent='Storage unavailable';}update();}
-function update(){for(const [attr,key] of [['direction','orientation'],['size','size'],['paper','paper'],['ink','ink']]) document.querySelectorAll('[data-'+attr+']').forEach(b=>{const active=b.dataset[attr]===state[key];b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});$('#count').textContent=`${Array.from(state.text.replace(/\s/g,'')).length} characters`;$('#fontSize-value').textContent=state.fontSize;$('#spacing-value').textContent=Number(state.spacing).toFixed(1);$('#paper-caption').textContent=`${state.size} · ${state.paper==='raw'?'生宣 Raw xuan':'熟宣 Sized xuan'} · ${state.orientation==='vertical'?'Vertical writing':'Horizontal writing'}`;render();}
+function update(){for(const [attr,key] of [['direction','orientation'],['size','size'],['paper','paper'],['ink','ink']]) document.querySelectorAll('[data-'+attr+']').forEach(b=>{const active=b.dataset[attr]===state[key];b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});$('#count').textContent=`${Array.from(state.text.replace(/\s/g,'')).length} characters`;$('#fontSize-value').textContent=state.fontSize;$('#spacing-value').textContent=Number(state.spacing).toFixed(1);$('#paper-caption').textContent=`${state.size} · ${state.paper==='raw'?'生宣 Raw xuan':'熟宣 Sized xuan'} · ${state.orientation==='vertical'?'Vertical writing':'Horizontal writing'}`;clearTimeout(render.timer);render.timer=setTimeout(render,100);}
 const dimensions=()=>state.size==='A4'?[210/25.4*96,297/25.4*96]:[816,1056];
 function random(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
 function draw(canvas,scale=1){const [w,h]=dimensions();canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);const c=canvas.getContext('2d');c.scale(scale,scale);c.fillStyle=state.paper==='raw'?'#f2eddf':'#f6f0e3';c.fillRect(0,0,w,h);const rng=random(82);const raw=state.paper==='raw';for(let i=0;i<(raw?25000:10000);i++){const x=rng()*w,y=rng()*h;c.strokeStyle=`rgba(108,94,67,${rng()*(raw?.085:.045)})`;c.lineWidth=.4;c.beginPath();c.moveTo(x,y);c.lineTo(x+rng()*(raw?4:1),y+rng()*2);c.stroke();}const size=Number(state.fontSize),line=size*Number(state.spacing),m=state.margin;c.fillStyle=state.ink;c.font=`400 ${size}px "${state.font}", serif`;c.textBaseline='middle';overflow=false;
