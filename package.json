@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "playwright test"
+    "test": "playwright test",
+    "publish:prepare": "npm run build && node scripts/prepare-pages.js"
   },
   "keywords": [],
   "author": "",
