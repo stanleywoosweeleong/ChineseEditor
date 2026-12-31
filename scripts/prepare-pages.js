@@ -4,4 +4,5 @@ rmSync('assets', { recursive: true, force: true });
 cpSync('dist/assets', 'assets', { recursive: true });
 cpSync('dist/index.html', 'index.html');
 cpSync('dist/licenses', 'licenses', { recursive: true });
+for(const path of ['icons','manifest.webmanifest','sw.js']) cpSync(`dist/${path}`,path,{recursive:true});
 writeFileSync('.nojekyll', '');

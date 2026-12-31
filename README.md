@@ -25,7 +25,7 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 
 ## Limits
 
-This is a single-page editor with character-based Chinese line wrapping. It does not implement full professional Chinese typesetting rules, multi-page pagination, or contextual shaping for complex scripts. Paper effects are visual textures, not a physical ink absorption simulation. Built-in fonts are bundled, but the app is not an offline PWA.
+This is a single-page editor with character-based Chinese line wrapping. It does not implement full professional Chinese typesetting rules, multi-page pagination, or contextual shaping for complex scripts. Paper effects are visual textures, not a physical ink absorption simulation. The installed app works offline after its initial cache completes.
 
 ## Verification
 
@@ -46,3 +46,13 @@ Phone controls use readable text and at least 44 px touch targets. Tests cover n
 Settings includes a character-spacing adjustment from −0.10 to +1.00 em, with a reset to zero. Horizontal and vertical values are saved separately, independent of line/column spacing. Horizontal text is shaped as complete lines with the selected font; zero preserves its natural kerning. Current browsers apply additional spacing with Canvas letterSpacing, and wrapping measures the same font and spacing used for drawing. Older browsers without Canvas letterSpacing use measured grapheme positions when spacing is nonzero; zero still uses whole shaped lines.
 
 Vertical Chinese uses upright em cells because Canvas does not expose OpenType vertical advances. Zero means one em between character centers; this is not native vertical-metric kerning. Existing drafts migrate to +0.28 em vertically to preserve the previous 1.28-em rhythm. New drafts start at zero. Fonts with unusual ink overhangs or missing characters can still require adjustment. Preview and export share the same layout function and wait for the font to load.
+
+
+## Installable app and offline mode
+
+- Dedicated Inkstone icon: SVG source, 192/512 px app icons, a maskable icon, 180 px Apple touch icon and 32 px favicon. Regenerate with `npm run icons` (Chromium required).
+- Stable manifest ID: `/ChineseEditor/inkstone`. Scope: `/ChineseEditor/`. Launch URL: `/ChineseEditor/?source=pwa`. This identity is separate from ChineseBible and should remain unchanged across releases.
+- `npm run build` creates a content-versioned service worker and precaches the shell, icons and all bundled font subsets (about 12 MB). Offline readiness appears in Settings only after installation. First use needs internet; clearing browser site data removes offline files, drafts and imported fonts.
+- Updates install as a complete release and wait for **Settings → App & offline → Update & reload**, or until old tabs close. No automatic reload interrupts writing. Drafts and custom fonts stay in localStorage/IndexedDB. The previous cache is retained for older tabs; cleanup only touches Inkstone's namespaced caches.
+- Install using the browser menu where supported. On iPhone, use Safari's Share → Add to Home Screen. Browser install UI varies. Sending a WhatsApp message still requires connectivity.
+- Both the workflow artifact and branch-based Pages output include the manifest, worker and icons. `npm run publish:prepare` refreshes the committed published files.

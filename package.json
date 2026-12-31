@@ -5,10 +5,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-service-worker.js",
     "preview": "vite preview",
     "test": "playwright test",
-    "publish:prepare": "npm run build && node scripts/prepare-pages.js"
+    "publish:prepare": "npm run build && node scripts/prepare-pages.js",
+    "icons": "node scripts/generate-icons.js"
   },
   "keywords": [],
   "author": "",

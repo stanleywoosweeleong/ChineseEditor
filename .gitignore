@@ -5,3 +5,6 @@ test-results/
 
 build.log
 *.png
+
+!app/public/icons/*.png
+!icons/*.png

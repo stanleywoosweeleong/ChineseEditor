@@ -1,6 +1,7 @@
 import '@fontsource/noto-serif-sc/400.css';
 import '@fontsource/noto-sans-sc/400.css';
 import './style.css';
+import { initializeOffline } from './pwa.js';
 import { paintText } from './text-layout.js';
 const $ = s => document.querySelector(s);
 const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'A quiet afternoon',orientation:'vertical',paper:'raw',size:'A4',font:'Noto Serif SC',fontSize:32,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32'};
@@ -23,6 +24,7 @@ settings.setAttribute('aria-labelledby', 'settings-title');
 settings.innerHTML = `<div class="settings-heading"><h2 id="settings-title">Settings <small>設定</small></h2><button id="close-settings" class="close" aria-label="Close settings" autofocus>×</button></div>`;
 styling.append($('.paper-controls'));
 settings.append(styling);
+initializeOffline(styling);
 document.body.append(settings);
 const settingsButton = document.createElement('button');
 settingsButton.id = 'settings';
