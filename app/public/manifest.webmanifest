@@ -1,7 +1,7 @@
 {
   "id": "/ChineseEditor/inkstone",
-  "name": "墨石｜中文書寫",
-  "short_name": "墨石",
+  "name": "墨",
+  "short_name": "墨",
   "description": "靜心書寫中文，支援直書、橫書、自訂字型與宣紙圖片匯出。",
   "lang": "zh-Hant",
   "start_url": "/ChineseEditor/?source=pwa",
