@@ -7,7 +7,7 @@ test('writing, persistence, page dimensions, overflow and mobile layout',async({
  await expect(page.locator('#text')).toHaveValue('山水之間\n心有清風');await expect(page.locator('#direction')).toHaveAttribute('data-now','horizontal');
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2480 × 3508');
  const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();const d=await downloadPromise;const b=fs.readFileSync(await d.path());expect(b.readUInt32BE(16)).toBe(2480);expect(b.readUInt32BE(20)).toBe(3508);
- await expect(page.locator('#whatsapp')).toBeEnabled();await page.locator('#close-dialog').click();
+ await expect(page.locator('#copy-picture')).toBeEnabled();await page.locator('#close-dialog').click();
  await page.locator('#settings').click();await page.locator('[data-size="Letter"]').click();await page.locator('[data-paper="sized"]').click();await page.locator('#close-settings').click();await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2550 × 3300');await page.locator('#close-dialog').click();
  await page.locator('#text').fill('墨'.repeat(3000));await expect(page.locator('#overflow')).toContainText('紙張已滿');await page.locator('#export').click();await expect(page.locator('#export-status')).toContainText('文字超出一頁');await expect(page.locator('#download')).toBeDisabled();await page.locator('#close-dialog').click();
  await page.locator('#text').fill('山水之間\n心有清風');await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);await page.screenshot({path:'test-results/screens/mobile.png',fullPage:true});expect(errors).toEqual([]);
@@ -19,12 +19,12 @@ test('default desktop',async({page})=>{await page.setViewportSize({width:1440,he
 
 test('native file sharing passes the generated PNG',async({page})=>{
  await page.addInitScript(()=>{Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});Object.defineProperty(navigator,'share',{value:async(data)=>{window.shared={name:data.files[0].name,type:data.files[0].type,size:data.files[0].size};},configurable:true});});
- await page.goto('./');await page.locator('#export').click();await expect(page.locator('#share')).toBeEnabled();await page.locator('#share').click();const shared=await page.evaluate(()=>window.shared);expect(shared.type).toBe('image/png');expect(shared.size).toBeGreaterThan(1000);await expect(page.locator('#export-status')).toBeEmpty();
+ await page.goto('./');await page.locator('#export').click();await expect(page.locator('#share')).toBeEnabled();await expect(page.locator('#copy-picture')).toBeHidden();await page.locator('#share').click();const shared=await page.evaluate(()=>window.shared);expect(shared.type).toBe('image/png');expect(shared.size).toBeGreaterThan(1000);await expect(page.locator('#export-status')).toBeEmpty();
 });
-test('WhatsApp on a computer: the picture is copied, then pasted',async({page})=>{
+test('a computer browser without a share window: the picture is copied, then pasted',async({page})=>{
  await page.addInitScript(()=>{window.copied=[];Object.defineProperty(navigator,'clipboard',{value:{write:async items=>{if(window.refuse)throw new Error('no');window.copied.push(...items[0].types);}},configurable:true});});
- await page.goto('./');await page.locator('#export').click();await expect(page.locator('#whatsapp')).toBeEnabled();
- await page.evaluate(()=>{window.refuse=true;});await page.locator('#whatsapp').click();await expect(page.locator('#export-status')).toContainText('請先下載');
- await page.evaluate(()=>{window.refuse=false;});await page.locator('#whatsapp').click();await expect(page.locator('#export-status')).toContainText('貼上');await expect(page.locator('#export-status a')).toHaveAttribute('href','https://web.whatsapp.com/');
+ await page.goto('./');await page.locator('#export').click();await expect(page.locator('#copy-picture')).toBeEnabled();
+ await page.evaluate(()=>{window.refuse=true;});await page.locator('#copy-picture').click();await expect(page.locator('#export-status')).toContainText('請先下載');
+ await page.evaluate(()=>{window.refuse=false;});await page.locator('#copy-picture').click();await expect(page.locator('#export-status')).toContainText('貼上');await expect(page.locator('#export-status a')).toHaveCount(2);
  expect(await page.evaluate(()=>window.copied)).toEqual(['image/png']);await page.locator('#close-dialog').click();
 });

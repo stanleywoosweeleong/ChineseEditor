@@ -38,5 +38,5 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [844, 390]])
  await expect(page.locator('#download')).toBeEnabled(); await expect(page.locator('#export-image')).toBeVisible();
  expect(await page.locator('.export-page').boundingBox()).toEqual(before);
  await expect.poll(() => page.locator('#export-image').evaluate(i => [i.naturalWidth, i.naturalHeight])).toEqual([2480, 3508]);
- for (const id of ['#download', await page.locator('#whatsapp').isVisible() ? '#whatsapp' : '#share', '.export-page']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+ for (const id of ['#download', await page.locator('#copy-picture').isVisible() ? '#copy-picture' : '#share', '.export-page']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
 });

@@ -65,7 +65,7 @@ ${panel('settings', '設定', `
   <section>${slider('fontSize','字級',18,64,1)}${slider('characterSpacing','字距',-0.1,1,0.01)}<button id="reset-tracking" class="text-button">字距歸零</button>${slider('spacing','行距',1.2,2.8,0.1)}</section>
   <section><h3>墨色</h3><div class="choices">${[['#303a32','松煙綠'],['#202020','濃墨黑'],['#666957','苔蘚綠'],['#80433a','硃砂紅']].map(([c,n]) => `<button class="ink" data-ink="${c}" style="--ink:${c}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div></section>
   <section><h3>紙張</h3><div class="choices">${choice('size','A4','A4')}${choice('size','Letter','美式信紙')}</div><div class="choices">${choice('paper','raw','生宣')}${choice('paper','sized','熟宣')}</div></section>`)}
-<dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><div class="export-preview"><div class="export-page"><img id="export-image" alt="將匯出的圖片" hidden></div></div><div class="export-actions"><div class="export-note"><p id="export-details"></p><p id="export-status" role="status"></p></div><div class="choices"><button id="download" class="primary">下載圖片</button><button id="whatsapp" class="whatsapp">${icons.whatsapp}WhatsApp</button><button id="share">分享圖片</button></div></div></div></dialog>
+<dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><div class="export-preview"><div class="export-page"><img id="export-image" alt="將匯出的圖片" hidden></div></div><div class="export-actions"><div class="export-note"><p id="export-details"></p><p id="export-status" role="status"></p></div><div class="choices"><button id="download" class="primary">下載圖片</button><button id="share" class="whatsapp">${icons.whatsapp}用 WhatsApp 或其他軟件分享</button><button id="copy-picture" class="whatsapp">${icons.whatsapp}複製到 WhatsApp</button></div></div></div></dialog>
 <div id="drop" aria-hidden="true">放開以加入字型</div>
 <div id="toast" role="status"></div>`;
 
@@ -425,7 +425,7 @@ $('#export').onclick = async () => {
   $('#export-dialog').showModal();
   $('#export-details').textContent = '';
   $('#export-status').textContent = '正在製作圖片…';
-  $('#download').disabled = $('#share').disabled = $('#whatsapp').disabled = true;
+  $('#download').disabled = $('#share').disabled = $('#copy-picture').disabled = true;
   try {
     await prepareFont(true);
     const layout = layoutPage();
@@ -442,7 +442,7 @@ $('#export').onclick = async () => {
     previewFile(prepared);
     $('#export-details').textContent = `${paperName()} · ${canvas.width} × ${canvas.height} 像素`;
     $('#export-status').textContent = '';
-    $('#download').disabled = $('#share').disabled = $('#whatsapp').disabled = false;
+    $('#download').disabled = $('#share').disabled = $('#copy-picture').disabled = false;
   } catch (e) { if (run === making) $('#export-status').textContent = chinese(e) || '圖片製作失敗，請再試一次。'; }
 };
 $('#close-dialog').onclick = () => $('#export-dialog').close();
@@ -455,34 +455,31 @@ $('#download').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
 // Messages are for a failure or a next step only.
-let opening;
-function tellExport(...lines) { clearTimeout(opening); $('#export-status').replaceChildren(...lines); }
+function tellExport(...lines) { $('#export-status').replaceChildren(...lines); }
 const canShare = file => { try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; } };
-// A phone hands the picture to WhatsApp through its share menu, so one button does both there.
-const phone = editor.touch();
-$('#whatsapp').hidden = phone;
-if (phone) { $('#share').innerHTML = `${icons.whatsapp}用 WhatsApp 或其他軟件分享`; $('#share').classList.add('whatsapp'); }
-else $('#share').hidden = !canShare(new File(['x'], 'x.png', { type: 'image/png' }));
+// The system's share window hands the picture itself to WhatsApp, on computers and phones.
+// Only a computer browser without one gets the copy button, in its place.
+const sharing = canShare(new File(['x'], 'x.png', { type: 'image/png' }));
+$('#share').hidden = !sharing;
+$('#copy-picture').hidden = sharing || editor.touch();
 $('#share').onclick = async () => {
   if (!prepared) return;
   tellExport();
-  if (!canShare(prepared)) { tellExport('此瀏覽器不支援分享圖片，請先下載，再附加至對話。'); return; }
   try { await navigator.share({ files: [prepared], title: state.title }); }
-  catch (e) { if (e.name !== 'AbortError') tellExport('無法開啟分享選單，請下載圖片後手動分享。'); }
+  catch (e) { if (e.name !== 'AbortError') tellExport('無法開啟分享視窗，請先下載圖片，再附加到對話。'); }
 };
-// No link can carry a picture into WhatsApp. On a computer it is copied, and pasted into the chat.
-$('#whatsapp').onclick = async () => {
+// No link can carry a picture into WhatsApp, so it is copied and pasted into the chat. WhatsApp
+// opens from a link that is clicked: browsers may block an app that opens by itself.
+$('#copy-picture').onclick = async () => {
   if (!prepared) return;
   tellExport();
   const run = making;
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': prepared })]); }
   catch { if (run === making) tellExport('無法複製圖片，請先下載，再附加到 WhatsApp。'); return; }
   if (run !== making) return;
-  const web = document.createElement('a');
-  web.href = 'https://web.whatsapp.com/'; web.target = '_blank'; web.rel = 'noopener'; web.textContent = '用網頁版 WhatsApp';
-  tellExport(`圖片已複製，請在對話中按 ${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'}V 貼上。`, document.createElement('br'), '沒有打開？', web);
-  // Time to read the line before WhatsApp covers it.
-  opening = setTimeout(() => { const app = document.createElement('a'); app.href = 'whatsapp://app'; app.click(); }, 1500);
+  const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
+  const web = Object.assign(link('https://web.whatsapp.com/', '網頁版'), { target: '_blank', rel: 'noopener' });
+  tellExport('圖片已複製。', link('whatsapp://app', '打開 WhatsApp'), '（或', web, '），', document.createElement('br'), `在對話中按 ${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'}V 貼上。`);
 };
 
 // Keep the paper above the on-screen keyboard; pinch zoom must not shrink it.
