@@ -300,7 +300,9 @@ $('#characterSpacing').oninput = e => { state[spacingKey()] = Number(e.target.va
 $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
 
 // Writing
-const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint(); }, onMove: showAlign });
+const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint();
+  // Enlarged, 直書 shows from its first column on, unless the caret is further along.
+  if (on && state.orientation === 'vertical') $('.workspace').scrollLeft = $('.workspace').scrollWidth; }, onMove: showAlign });
 // Undo brings paragraphs back; this brings their alignment back with them.
 const undone = new Map();
 $('#text').addEventListener('input', e => {

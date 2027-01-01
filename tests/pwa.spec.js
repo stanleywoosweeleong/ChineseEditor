@@ -20,7 +20,7 @@ test('offline app, Chinese fonts, imported fonts and export survive reload witho
  const assets=await page.evaluate(async()=>{const names=await caches.keys();const own=names.find(n=>n.startsWith('inkstone-chinese-editor-v1-'));return (await (await caches.open(own)).keys()).map(r=>new URL(r.url).pathname);});
  expect(assets.every(path=>path.startsWith('/ChineseEditor/'))).toBeTruthy();expect(assets.filter(path=>path.endsWith('.woff2')).length).toBeGreaterThan(100);
 });
-test('automatic updates wait for IME completion and preserve the draft',async({page})=>{
+test('updates never reload the page in front, wait for IME completion and take over once out of sight',async({page})=>{
  test.setTimeout(60000);
  const { createServer }=await import('node:http');const { resolve, extname }=await import('node:path');
  const root=resolve('dist');let update=false;
@@ -41,10 +41,15 @@ test('automatic updates wait for IME completion and preserve the draft',async({p
   await page.locator('#text').fill('更新後保留的文字');await page.locator('#settings').click();
   await page.locator('#text').dispatchEvent('compositionstart');
   update=true;await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
-  await expect(page.locator('#offline-status')).toContainText('完成選字');
-  expect(await page.evaluate(()=>localStorage.getItem('inkstone-draft'))).toContain('更新後保留的文字');
-  await Promise.all([page.waitForEvent('load'),page.locator('#text').dispatchEvent('compositionend')]);
-  await expect(page.locator('#text')).toHaveValue('更新後保留的文字');
+  const waiting=()=>page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
+  const sight=state=>page.evaluate(state=>{Object.defineProperty(document,'visibilityState',{value:state,configurable:true});document.dispatchEvent(new Event('visibilitychange'));},state);
+  await page.evaluate(()=>{window.sameDocument=true;});
+  await expect.poll(waiting,{timeout:30000}).toBe(true);await expect(page.locator('#offline-status')).toContainText('可離線使用');
+  await sight('hidden');await page.waitForTimeout(500);expect(await waiting()).toBe(true);
+  await sight('visible');await page.locator('#text').dispatchEvent('compositionend');
+  await sight('hidden');await expect.poll(waiting).toBe(false);await sight('visible');
+  expect(await page.evaluate(()=>window.sameDocument)).toBe(true);await expect(page.locator('#text')).toHaveValue('更新後保留的文字');
+  await page.reload();await expect(page.locator('#text')).toHaveValue('更新後保留的文字');
   expect(await page.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('inkstone-chinese-editor-v1-')).length)).toBe(2);
  }finally{await page.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });

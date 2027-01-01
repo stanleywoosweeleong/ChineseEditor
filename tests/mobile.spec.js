@@ -46,3 +46,16 @@ test('the app is exactly as tall as the screen, whatever page zoom the phone rep
   expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(715);
  }
 });
+test('while the keyboard is open there is one row, paper as wide as the screen, and the caret in view',async({page})=>{
+ for(const width of [320,352,440]){
+  await page.setViewportSize({width,height:715});await page.goto('./?keyboard=380');
+  await expect(page.locator('#settings')).toBeVisible();await page.locator('#text').focus();
+  await expect(page.locator('#settings')).not.toBeVisible();await expect(page.locator('#pages-button')).toBeVisible();
+  const header=await page.locator('header').boundingBox(),name=await page.locator('#pages-button').boundingBox();
+  for(const button of await page.locator('.bar button').all()){const b=await button.boundingBox();expect(b.y).toBeGreaterThanOrEqual(header.y);expect(b.y+b.height).toBeLessThanOrEqual(header.y+header.height);expect(b.x).toBeGreaterThanOrEqual(name.x+name.width);expect(b.x+b.width).toBeLessThanOrEqual(width);expect(Math.min(b.width,b.height)).toBeGreaterThanOrEqual(44);}
+  await expect.poll(async()=>(await page.locator('.sheet').boundingBox()).width).toBeGreaterThanOrEqual(width-30);
+  await page.keyboard.press('Control+End');const caret=await page.locator('#caret').boundingBox();expect(caret.y).toBeGreaterThanOrEqual(header.height);expect(caret.y).toBeLessThan(380);
+  await page.locator('[data-align=center]').click();await expect(page.locator('#text')).toBeFocused();
+  await page.locator('#text').blur();await expect(page.locator('#settings')).toBeVisible();
+ }
+});
