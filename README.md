@@ -25,6 +25,7 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 - The screen and the export use the same layout, so line breaks always match. Exports are blocked when text exceeds the single page; the part that does not fit shows in red beside the paper.
 - 匯出 shows the finished PNG itself before it is downloaded or shared; the window keeps its size while the picture is made.
 - Web Share API sends the PNG through the device share sheet. Choose WhatsApp where installed and available. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
+- The three-dot button beside 設定 opens the share box for the app itself: QR code, Woo Brothers link, address, WhatsApp, copy and the system share menu. A shared link shows a preview picture in WhatsApp.
 - One view, multiple saved pages, and autosave. No server database or analytics.
 
 ## Limits
@@ -41,7 +42,7 @@ The editable source is in `app/`. Run `npm run publish:prepare` and commit the u
 
 ## Layout
 
-One header row holds 頁面 and ＋ on the left, 設定 and 匯出 on the right. Below it is the paper, and under the paper one bar with the three alignment buttons and the direction button, which shows the direction in use (直書 or 橫書) and changes it with a tap. Changing direction keeps the text, the caret and each paragraph's alignment. 設定 shows the paper while it is open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside. On a computer the caret then returns to the writing; on a phone the keyboard stays away.
+One header row holds 頁面 and ＋ on the left, 分享軟件, 設定 and 匯出 on the right. Below it is the paper, and under the paper one bar with the three alignment buttons and the direction button, which shows the direction in use (直書 or 橫書) and changes it with a tap. Changing direction keeps the text, the caret and each paragraph's alignment. 設定 shows the paper while it is open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside. On a computer the caret then returns to the writing; on a phone the keyboard stays away.
 
 The whole page is shown. On a phone it is enlarged while writing and follows the caret above the keyboard; a tap beside the paper, or the keyboard's own button, shows the whole page again.
 
@@ -50,6 +51,10 @@ The whole page is shown. On a phone it is enlarged while writing and follows the
 `app/text-layout.js` lays the page out once: lines, positions, overflow. The canvas, the caret, the selection and the exported PNG all follow that layout. `app/editor.js` places an invisible textarea over the paper; it takes typing, input methods, clipboard and undo, and lies over the drawn text so that input-method windows and a phone's selection handles appear in the right place. The caret is a thin, steady line that never blinks. Arrow keys, Home and End follow the writing direction. A textarea has one alignment for all its text, so it takes that of the paragraph being written. `app/align.js` keeps each paragraph's alignment in place while text is edited; it is saved as `aligns` with the page, and pages without it are aligned as before. Messages about a full page or failed saving appear under the header only when needed.
 
 Controls are at least 44 px tall and text is 17 px or larger. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, fonts, drafts and export dimensions.
+
+## Share box
+
+Follows the Woo Brothers share-box standard of the sibling apps (checked by `tests/share-box-test.js` in the WoodVinegar repository, run with `--open '#share-app'`): QR code, scan hint, 更多軟件 with the Woo Brothers link, address, 用 WhatsApp 分享, 複製連結, 更多選項. Its markup, the QR code included, is in `app/index.html`, so the link is in the page before any script runs and everything but sending works offline. If the app's address changes, replace it there, in the Open Graph tags and in the QR code. The link preview is `app/public/icons/inkstone-preview.jpg` (1200 × 630): 李白's 靜夜思 in the built-in 顏真卿書體 on the app's 生宣 paper.
 
 ## Built-in master fonts
 
