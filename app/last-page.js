@@ -1,9 +1,10 @@
-// A picture of the page as it was last drawn, kept on this device only, so that the next opening
-// shows the writing at once, before its font has been read and unpacked. It carries a fingerprint
-// of everything it was drawn from; when the page differs in any way, it is not shown.
+// A picture of the writing as it was last drawn, without the paper, kept on this device only, so
+// that the next opening shows it at once, before its font has been read and unpacked. It carries a
+// fingerprint of everything it was drawn from; when the page differs in any way, it is not shown.
 const CACHE = 'inkstone-last-page-v1', ADDRESS = `${import.meta.env.BASE_URL}last-page`;
 // Raise this when the same page would be drawn differently.
-const DRAWING = 1;
+const DRAWING = 2;
+export const PICTURE_SCALE = 1.5;
 
 export function fingerprint(page) {
   const text = JSON.stringify([DRAWING, page]);
@@ -25,15 +26,15 @@ export async function readLastPage(key) {
 }
 
 // True when it was kept. Failing is harmless: the next opening draws the page from its font.
-export async function keepLastPage(key, page, width, height, colour) {
+export async function keepLastPage(key, draw, width, height) {
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
-  canvas.width = Math.floor(width * 1.5); canvas.height = Math.floor(height * 1.5);
-  c.fillStyle = colour; c.fillRect(0, 0, canvas.width, canvas.height);
-  c.drawImage(page, 0, 0, width * 1.5, height * 1.5);
+  canvas.width = Math.round(width * PICTURE_SCALE); canvas.height = Math.round(height * PICTURE_SCALE);
+  c.scale(PICTURE_SCALE, PICTURE_SCALE);
+  draw(c);
   try {
-    const picture = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
+    const picture = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!picture) return false;
-    await (await caches.open(CACHE)).put(ADDRESS, new Response(picture, { headers: { 'Content-Type': 'image/jpeg', 'X-Page': key } }));
+    await (await caches.open(CACHE)).put(ADDRESS, new Response(picture, { headers: { 'Content-Type': 'image/png', 'X-Page': key } }));
     return true;
   } catch { return false; }
   finally { canvas.width = canvas.height = 0; }

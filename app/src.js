@@ -7,7 +7,7 @@ import { openPages } from './pages.js';
 import { initializeOffline } from './pwa.js';
 import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
-import { fingerprint, keepLastPage, readLastPage } from './last-page.js';
+import { fingerprint, keepLastPage, PICTURE_SCALE, readLastPage } from './last-page.js';
 import { followKeyboard } from './viewport.js';
 import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
@@ -357,6 +357,7 @@ function update() {
   $('#spacing-label').textContent = state.orientation === 'vertical' ? '欄距' : '行距';
   $('#fontSize-value').textContent = state.fontSize;
   $('#spacing-value').textContent = Number(state.spacing).toFixed(1);
+  document.documentElement.style.setProperty('--paper', PAPER[state.paper] || PAPER.raw);
   showFont();
   paint();
   clearTimeout(render.timer);
@@ -391,48 +392,95 @@ function paperTexture() {
   if (texture.key !== key) {
     // The page redraws while typing, so its paper is painted once and reused.
     texture = { key, canvas: document.createElement('canvas') };
-    texture.canvas.width = Math.round(w * TEXTURE_SCALE); texture.canvas.height = Math.round(h * TEXTURE_SCALE);
+    texture.canvas.width = Math.floor(w * TEXTURE_SCALE); texture.canvas.height = Math.floor(h * TEXTURE_SCALE);
     const c = texture.canvas.getContext('2d'); c.scale(TEXTURE_SCALE, TEXTURE_SCALE);
     tookNow('paper texture', () => paintPaper(c, w, h));
   }
   return texture.canvas;
 }
-// The whole page shows, unless that would make the writing too small to read.
-// On a phone the page is enlarged while writing.
-function pageScale(w, h) {
-  const area = $('.workspace'), W = area.offsetWidth, H = area.offsetHeight, edge = zoomed ? 6 : matchMedia('(max-width:767px)').matches ? 12 : 24, size = state.fontSize;
+// A phone has no sheet on a table: the whole space is the paper, and the page's own wide margins,
+// which the exported picture keeps, shrink to a small one. Lines break exactly as in the picture.
+const EDGE = 14, tall = new Map(), smallScreen = matchMedia('(max-width:767px),(max-height:500px)');
+const wholeScreen = () => editor.touch() && smallScreen.matches;
+function phoneScale(w, h, W, H) {
+  // The keyboard covers part of the screen; that must not change the size of the writing.
+  tall.set(W, Math.max(tall.get(W) || 0, H));
+  const size = state.fontSize, across = (W - 2 * EDGE) / (w - 2 * state.margin), down = (tall.get(W) - 2 * EDGE) / (h - 2 * state.margin);
+  const fits = state.orientation === 'vertical' ? Math.max(Math.min(across, down), Math.min(across, 16 / size)) : W < tall.get(W) ? across : Math.min(across, Math.max(down, 24 / size));
+  // Smaller writing is enlarged while it is being written, and then follows the caret sideways.
+  return zoomed && fits * size < 15 ? 16 / size : fits;
+}
+// On a computer or tablet the whole page shows, unless that would make the writing too small to read.
+// On a tablet it is enlarged while writing.
+function pageScale(w, h, W, H) {
+  const edge = zoomed ? 6 : smallScreen.matches ? 12 : 24, size = state.fontSize;
   const whole = Math.max(.1, Math.min((W - 2 * edge) / w, (H - 2 * edge) / h));
   if (!editor.touch()) return Math.max(whole, Math.min((W - 2 * edge) / w, 14 / size));
   if (!zoomed) return whole;
   const comfortable = state.orientation === 'vertical' ? 22 / size : Math.min(22 / size, (W - 20) / (w - 2 * state.margin));
-  // The paper is at least as wide as the screen; its length no longer has to fit above the keyboard.
   return Math.max((W - 2 * edge) / w, 16 / size, comfortable);
 }
-function paint() {
-  const [w, h] = dimensions(), scale = pageScale(w, h), layout = layoutPage(), extra = spill(layout), vertical = layout.vertical;
-  const width = w + (vertical ? extra : 0), height = h + (vertical ? 0 : extra), canvas = $('#page'), sheet = $('.sheet');
+// The part of the page the canvas covers, in the page's own units, and where the page lies on the screen.
+function place(layout, W, H) {
+  const [w, h] = dimensions(), vertical = layout.vertical, extra = spill(layout), stage = $('.stage'), sheet = $('.sheet'), canvas = $('#page'), area = $('.workspace'), full = wholeScreen();
+  document.documentElement.classList.toggle('whole-screen', full);
+  const scale = full ? phoneScale(w, h, W, H) : pageScale(w, h, W, H);
   sheet.style.width = `${w * scale}px`; sheet.style.height = `${h * scale}px`;
-  // Writing past the end of the page shows beside or below it, where it can be shortened.
-  $('.stage').style.setProperty('--past-left', `${(width - w) * scale}px`); $('.stage').style.setProperty('--past-end', `${(height - h) * scale}px`);
-  const sharp = Math.min(Math.max(1.5, Math.ceil(scale * devicePixelRatio * 2) / 2), 3, Math.sqrt(12e6 / (width * height)));
-  const pixels = [Math.round(width * sharp), Math.round(height * sharp)];
+  let view;
+  if (full) {
+    const inner = Math.max(W, (w - 2 * layout.margin + (vertical ? extra : 0)) * scale + 2 * EDGE), deep = Math.max(H, (h - 2 * layout.margin + (vertical ? 0 : extra)) * scale + 2 * EDGE);
+    const left = vertical ? inner - EDGE - (w - layout.margin) * scale : (inner - w * scale) / 2, top = EDGE - layout.margin * scale;
+    // 直書 grows to the left; what is in view stays where it is.
+    const fromRight = vertical && stage.style.width ? area.scrollWidth - area.scrollLeft : W;
+    stage.style.width = `${inner}px`; stage.style.height = `${deep}px`;
+    if (vertical) area.scrollLeft = inner - fromRight;
+    sheet.style.left = `${left}px`; sheet.style.top = `${top}px`;
+    canvas.style.left = `${-left}px`; canvas.style.top = `${-top}px`;
+    view = { x: -left / scale, y: -top / scale, width: inner / scale, height: deep / scale };
+  } else {
+    for (const node of [stage, sheet, canvas]) node.style.left = node.style.top = '';
+    stage.style.width = stage.style.height = '';
+    view = { x: vertical ? -extra : 0, y: 0, width: w + (vertical ? extra : 0), height: h + (vertical ? 0 : extra) };
+    // Writing past the end of the page shows beside or below it, where it can be shortened.
+    stage.style.setProperty('--past-left', `${-view.x * scale}px`); stage.style.setProperty('--past-end', `${(view.height - h) * scale}px`);
+  }
+  canvas.style.width = `${view.width * scale}px`; canvas.style.height = `${view.height * scale}px`;
+  return { scale, view, full };
+}
+function drawPaper(c, sharp, view, full) {
+  if (!full) { c.drawImage(paperTexture(), 0, 0, ...dimensions()); return; }
+  c.save();
+  c.setTransform(sharp / TEXTURE_SCALE, 0, 0, sharp / TEXTURE_SCALE, 0, 0);
+  c.fillStyle = c.createPattern(paperTexture(), 'repeat');
+  c.fillRect(0, 0, view.width * TEXTURE_SCALE + 1, view.height * TEXTURE_SCALE + 1);
+  c.restore();
+}
+// Where the page ends, once there is writing past it.
+function drawPageEnd(c, layout) {
+  const at = layout.margin + layout.pageLines * layout.pitch - (layout.pitch - layout.size) / 2, from = layout.margin;
+  c.fillStyle = '#29372b40';
+  if (layout.vertical) c.fillRect(layout.width - at, from, 1, layout.inline); else c.fillRect(from, at, layout.inline, 1);
+}
+function paint() {
+  const area = $('.workspace'), layout = layoutPage(), { scale, view, full } = place(layout, area.offsetWidth, area.offsetHeight), canvas = $('#page');
+  const sharp = Math.min(Math.max(1.5, Math.ceil(scale * devicePixelRatio * 2) / 2), 3, Math.sqrt(12e6 / (view.width * view.height)));
+  const pixels = [Math.round(view.width * sharp), Math.round(view.height * sharp)];
   if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels;
-  canvas.style.width = `${width * scale}px`; canvas.style.height = `${height * scale}px`;
   const c = canvas.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, canvas.width, canvas.height);
-  c.setTransform(sharp, 0, 0, sharp, (width - w) * sharp, 0);
+  c.setTransform(sharp, 0, 0, sharp, -view.x * sharp, -view.y * sharp);
+  drawPaper(c, sharp, view, full);
   // Any change made before the font is there is drawn at once, in the font at hand.
   if (!live && pageKey() !== openingKey) live = true;
   if (!live) {
-    if (picture) c.drawImage(picture, 0, 0, w, h);
-    else { c.fillStyle = PAPER[state.paper] || PAPER.raw; c.fillRect(0, 0, w, h); }
+    if (picture) c.drawImage(picture, 0, 0, picture.width / PICTURE_SCALE, picture.height / PICTURE_SCALE);
     shown(picture ? 'writing, as last seen' : 'paper');
     editor.fit(layout, scale);
     return;
   }
   if (picture) { picture.close(); picture = null; }
-  c.drawImage(paperTexture(), 0, 0, w, h);
+  if (full && layout.lines.length > layout.pageLines) drawPageEnd(c, layout);
   paintText(c, layout);
   shown('writing');
   if (fonts.resolve(state.font) === activeFont()) shown('writing in its own font');
@@ -494,7 +542,7 @@ async function keep() {
   const key = pageKey();
   if (key !== drawnKey || key === keptKey || fonts.resolve(state.font) !== activeFont() || spill(layoutPage())) return;
   keptKey = key;
-  if (!await keepLastPage(key, $('#page'), ...dimensions(), PAPER[state.paper] || PAPER.raw) && keptKey === key) keptKey = undefined;
+  if (!await keepLastPage(key, c => paintText(c, layoutPage()), ...dimensions()) && keptKey === key) keptKey = undefined;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
 // The keyboard opening is a resize too: the line being written must stay above it.

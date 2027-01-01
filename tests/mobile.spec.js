@@ -59,3 +59,15 @@ test('while the keyboard is open there is one row, paper as wide as the screen, 
   await page.locator('#text').blur();await expect(page.locator('#settings')).toBeVisible();
  }
 });
+test('on a phone the paper fills the space between header and bar, with no sheet and no side scrolling',async({page})=>{
+ for(const width of [320,352,440]){
+  await page.setViewportSize({width,height:715});await page.goto('./?keyboard=380');
+  for(const now of ['vertical','horizontal'])for(const size of ['A4','Letter']){
+   await page.locator('#direction').evaluate((b,now)=>{if(b.dataset.now!==now)b.click();},now);await page.locator(`[data-size=${size}]`).dispatchEvent('click');
+   const area=await page.locator('.workspace').boundingBox(),paper=await page.locator('#page').boundingBox();
+   expect(Math.abs(paper.x-area.x)).toBeLessThan(1);expect(Math.abs(paper.y-area.y)).toBeLessThan(1);expect(paper.width).toBeGreaterThan(area.width-1);expect(paper.height).toBeGreaterThan(area.height-1);
+   expect(await page.locator('.workspace').evaluate(a=>a.scrollWidth-a.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await expect(page.locator('.sheet')).toHaveCSS('box-shadow','none');
+ }
+});

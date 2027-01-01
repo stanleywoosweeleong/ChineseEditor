@@ -129,7 +129,7 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks }, { 
       const { size, pitch, margin, gap, vertical, width, height, lines } = layout, px = n => `${n * scale}px`, style = text.style;
       style.writingMode = vertical ? 'vertical-rl' : 'horizontal-tb';
       // iPhone enlarges the whole app when a field under 16px is tapped.
-      style.fontSize = touch.matches && !zoomed ? `${Math.max(16, size * scale)}px` : px(size);
+      style.fontSize = touch.matches ? `${Math.max(16, size * scale)}px` : px(size);
       style.lineHeight = px(pitch); style.letterSpacing = px(gap);
       const edge = margin + size / 2 - pitch / 2, block = px(Math.max((lines.length + 1) * pitch, (vertical ? width : height) - margin - edge));
       style.width = vertical ? block : px(span(layout)); style.height = vertical ? px(span(layout)) : block;

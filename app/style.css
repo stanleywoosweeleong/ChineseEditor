@@ -1,6 +1,6 @@
 /* 墨: one header row, the writing, and nothing else until it is asked for. */
 /* Chinese on Windows has no medium weight: 500 falls back to a thin face, so text is 600. */
-:root{--bg:#faf9f5;--ink:#29372b;--green:#394d3b;--soft:#e8eddf;--line:#d5dccb;--panel:420px;--head:60px;color-scheme:light}
+:root{--bg:#faf9f5;--ink:#29372b;--green:#394d3b;--soft:#e8eddf;--line:#d5dccb;--panel:420px;--head:60px;--paper:#f2eddf;color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{overflow:hidden;overscroll-behavior:none}
@@ -38,6 +38,13 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 #caret{background:#6f8463;pointer-events:none}
 #text{width:0;height:0;margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;font-weight:400;line-break:anywhere;word-break:break-all;white-space:break-spaces;text-orientation:upright;appearance:none}
 #text::selection{background:transparent;color:transparent}
+
+/* A phone is all paper, from edge to edge: src.js places the page in it with a small margin. */
+.whole-screen body,.whole-screen main,.whole-screen .bar{background:var(--paper)}
+.whole-screen header,.whole-screen .bar{border-color:#29372b1f}
+.whole-screen .stage{display:block;position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;overflow:clip}
+.whole-screen .sheet{position:absolute;margin:0;box-shadow:none}
+.whole-screen #page{right:auto}
 
 /* Under the paper: the alignment of the paragraph being written, whose lines turn with the
    writing direction, then the direction itself. */
@@ -121,6 +128,9 @@ label[for=title]{display:block;margin-bottom:8px;font-weight:600}
 #timing{position:fixed;z-index:4;left:0;bottom:0;margin:0;padding:8px;background:#fff;font:600 13px/1.4 monospace;white-space:pre-wrap;pointer-events:none}
 #drop{position:fixed;inset:0;z-index:2;display:none;place-items:center;background:#faf9f5ee;font-size:24px;font-weight:600;pointer-events:none}
 #drop.show{display:grid}#drop::before{content:"";position:absolute;inset:16px;border:3px dashed #879a76;border-radius:12px}
+
+/* The paper's colour from the first moment, before the script runs. */
+@media(pointer:coarse) and (max-width:767px),(pointer:coarse) and (max-height:500px){body{background:#f2eddf}}
 
 /* Phones held upright: panels rise from the bottom and the paper stays visible above. */
 @media(max-width:767px) and (orientation:portrait){
