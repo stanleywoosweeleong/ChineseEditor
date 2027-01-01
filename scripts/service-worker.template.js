@@ -7,7 +7,14 @@ self.addEventListener('install', event => {
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   // Complete the entire release before it may activate, including Chinese fonts.
-  for(let i=0;i<FILES.length;i+=12) await cache.addAll(FILES.slice(i,i+12).map(url=>new Request(url,{cache:'reload'})));
+  // Font files carry their content hash in their name, so those already on the device are kept.
+  const own=await Promise.all((await caches.keys()).filter(key=>key.startsWith(OWN_CACHE_PREFIX)).map(key=>caches.open(key))),wanted=[];
+  for(const url of FILES){
+   let kept;
+   if(/\/assets\/.+\.woff2?$/.test(url))for(const store of own)if(kept=await store.match(url))break;
+   if(kept)await cache.put(url,kept);else wanted.push(url);
+  }
+  for(let i=0;i<wanted.length;i+=12) await cache.addAll(wanted.slice(i,i+12).map(url=>new Request(url,{cache:'reload'})));
  })());
 });
 self.addEventListener('activate', event => {

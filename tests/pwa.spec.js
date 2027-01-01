@@ -48,3 +48,25 @@ test('automatic updates wait for IME completion and preserve the draft',async({p
   expect(await page.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('inkstone-chinese-editor-v1-')).length)).toBe(2);
  }finally{await page.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
+test('a newer release that is still downloading leaves the offline message alone',async({page})=>{
+ test.setTimeout(120000);
+ const { createServer }=await import('node:http');const { resolve, extname }=await import('node:path');
+ const root=resolve('dist');let update=false,held=0;
+ const server=createServer((req,res)=>{
+  const pathname=new URL(req.url,'http://localhost').pathname,file=resolve(root,pathname.slice('/ChineseEditor/'.length)||'index.html');
+  if(!pathname.startsWith('/ChineseEditor/')||!file.startsWith(root+'/')){res.writeHead(404).end();return;}
+  if(update&&!file.endsWith('/sw.js')){held++;return;} // the new release never finishes downloading
+  try{
+   let body=fs.readFileSync(file);
+   if(file.endsWith('/sw.js')&&update)body=Buffer.from(body.toString().replace(/inkstone-chinese-editor-v1-[a-f0-9]+/,'$&-next'));
+   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css'})[extname(file)]||'application/octet-stream');res.end(body);
+  }catch{res.writeHead(404).end();}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  await page.goto(`http://127.0.0.1:${server.address().port}/ChineseEditor/`);await page.locator('#settings').click();
+  await expect(page.locator('#offline-status')).toContainText('可離線使用',{timeout:60000});
+  update=true;await page.evaluate(()=>{navigator.serviceWorker.getRegistration().then(reg=>reg.update());});await expect.poll(()=>held).toBeGreaterThan(0);
+  await page.reload();await page.locator('#settings').click();await expect(page.locator('#offline-status')).toContainText('可離線使用');
+ }finally{await page.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+});
