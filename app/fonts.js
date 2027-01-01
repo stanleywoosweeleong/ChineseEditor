@@ -1,5 +1,6 @@
 import { fontName } from './font-name.js';
 import { masters } from './masters.js';
+import { took } from './timing.js';
 
 const LIMIT = 40 * 1024 * 1024;
 export const FALLBACK = 'Noto Serif SC';
@@ -39,7 +40,7 @@ export function createFonts() {
 
   async function activate(record) {
     const face = new FontFace(record.id, record.data);
-    await face.load();
+    await took('font unpacked', () => face.load());
     document.fonts.add(face);
     faces.set(record.id, face);
   }
@@ -50,7 +51,7 @@ export function createFonts() {
     if (!master && !stored.has(id)) return Promise.resolve(false);
     if (!loading.has(id)) loading.set(id, (async () => {
       try {
-        if (master) { await activate({ id, data: await masters.load(master) }); return true; }
+        if (master) { await activate({ id, data: await took('font read', () => masters.load(master)) }); return true; }
         const record = await transaction('readonly', s => s.get(id));
         // Fonts from earlier releases were stored under their file name.
         names.set(id, await fontName(record.data, record.name)); sizes.set(id, record.data.byteLength);

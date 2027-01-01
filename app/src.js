@@ -7,6 +7,7 @@ import { openPages } from './pages.js';
 import { initializeOffline } from './pwa.js';
 import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
+import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
 
 const $ = s => document.querySelector(s);
@@ -373,7 +374,7 @@ function paperTexture() {
     texture = { key, canvas: document.createElement('canvas') };
     texture.canvas.width = Math.round(w * TEXTURE_SCALE); texture.canvas.height = Math.round(h * TEXTURE_SCALE);
     const c = texture.canvas.getContext('2d'); c.scale(TEXTURE_SCALE, TEXTURE_SCALE);
-    paintPaper(c, w, h);
+    tookNow('paper texture', () => paintPaper(c, w, h));
   }
   return texture.canvas;
 }
@@ -402,8 +403,11 @@ function paint() {
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.setTransform(sharp, 0, 0, sharp, (width - w) * sharp, 0);
   c.drawImage(paperTexture(), 0, 0, w, h);
+  shown('paper');
   if (!ready) return;
   paintText(c, layout);
+  shown('writing');
+  if (fonts.resolve(state.font) === activeFont()) shown('writing in its own font');
   $('#overflow').textContent = layout.overflow ? `紙張已滿，超出 ${layout.overflow} 字。請縮小字級或減少文字。` : '';
   editor.fit(layout, scale);
 }
@@ -414,7 +418,7 @@ async function prepareFont(complete = false) {
   if (complete && fonts.isMaster(id) && !fonts.usable(id)) throw new Error(`${fonts.name(id)}尚未下載，請連線後再匯出。`);
   showFont();
   // Characters missing from the chosen font come from the bundled one, on every device.
-  await document.fonts.load(`400 ${state.fontSize}px ${fontStack(activeFont())}`, (state.text || '墨') + VERTICAL_FORMS).catch(() => {});
+  await took('fallback font', () => document.fonts.load(`400 ${state.fontSize}px ${fontStack(activeFont())}`, (state.text || '墨') + VERTICAL_FORMS).catch(() => {}));
 }
 async function render() {
   const token = ++renderToken;

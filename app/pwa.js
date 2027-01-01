@@ -8,36 +8,40 @@ export function initializeOffline(settings, beforeReload=()=>true) {
  const status=section.querySelector('#offline-status');
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD){status.textContent='正式版本支援離線使用。';return ()=>{};}
  const lines={saved:'可離線使用，已啟用自動更新。',saving:'正在準備離線使用…',waiting:'離線設定尚未完成，連線後會再試一次。',full:'裝置空間不足，部分字型需連線使用。',thrifty:'可離線使用，書法字型在選用時下載。'};
- // What holds an update back comes first, then the saved version. A newer release that is
- // downloading, waiting or failing never changes the message: the saved one still works offline.
- let appReady=false,fontState='saving',firstSave=lines.saving,held='';
- const tell=()=>{status.textContent=held||(appReady?lines[fontState]:firstSave);};
+ // A newer release that is downloading, waiting or failing never changes the message: the saved
+ // one still works offline.
+ let appReady=false,fontState='saving',firstSave=lines.saving;
+ const tell=()=>{status.textContent=appReady?lines[fontState]:firstSave;};
  // Not inside register(): the browser keeps that waiting while a newer release downloads.
  navigator.serviceWorker.ready.then(()=>{appReady=true;tell();});
- let composing=false,controlled=!!navigator.serviceWorker.controller,reloading=false,pendingReload=false,registration;
- const canProceed=()=>{
-  held=composing?'新版本已準備好，完成選字後會自動更新。':!beforeReload()?'目前無法儲存，暫停更新以保留文字。請先備份內容並檢查儲存空間。':'';
-  tell();
-  return !held;
- };
- const reload=()=>{if(reloading||!canProceed())return;reloading=true;location.reload();};
- const apply=()=>{if(pendingReload)reload();else if(registration?.waiting&&canProceed())registration.waiting.postMessage({type:'ACTIVATE_UPDATE'});};
+ // A newer release is installed quietly and never reloads the page in front of anyone. Once the app
+ // is out of sight it takes over, without a reload, and the next opening uses it: what this page
+ // still needs is in the release before it, which is kept. A computer window can stay open for
+ // days, so after five minutes out of sight it starts again by itself, if nothing is open or unsaved.
+ let composing=false,registration,away;
+ const phone=matchMedia('(pointer:coarse)').matches;
  document.addEventListener('compositionstart',()=>{composing=true;});
- document.addEventListener('compositionend',()=>{composing=false;setTimeout(apply,0);});
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled){pendingReload=true;reload();}controlled=true;});
+ document.addEventListener('compositionend',()=>{composing=false;});
+ let replaced=false;const started=navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(started)replaced=true;});
+ const takeOver=()=>{if(registration?.waiting&&!composing&&beforeReload())registration.waiting.postMessage({type:'ACTIVATE_UPDATE'});};
+ const restart=()=>{if(replaced&&document.visibilityState==='hidden'&&!composing&&!document.querySelector('dialog[open]')&&beforeReload())location.reload();};
+ document.addEventListener('visibilitychange',()=>{
+  clearTimeout(away);
+  if(document.visibilityState==='hidden'){takeOver();if(!phone)away=setTimeout(()=>{takeOver();setTimeout(restart,2000);},300000);}
+ });
  const watch=worker=>worker?.addEventListener('statechange',()=>{
-  if(worker.state==='installed'&&navigator.serviceWorker.controller)setTimeout(apply,0);
+  if(worker.state==='installed'&&document.visibilityState==='hidden')setTimeout(takeOver,0);
   if(worker.state==='redundant'){firstSave=lines.waiting;tell();}
  });
  const join=()=>navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`,{scope:import.meta.env.BASE_URL,updateViaCache:'none'}).then(reg=>{
   if(reg===registration)return;
   registration=reg;
   watch(reg.installing);reg.addEventListener('updatefound',()=>{firstSave=lines.saving;tell();watch(reg.installing);});
-  apply();
  }).catch(()=>{firstSave='目前無法設定離線使用，連線時仍可繼續書寫。';tell();});
  // A first save that failed starts again here; later this looks for a newer release.
- const check=()=>{if(document.visibilityState!=='visible')return;apply();if(appReady)registration?.update().catch(()=>{});else join();};
- window.addEventListener('online',check);window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
- setInterval(check,30000);join().then(check);
+ const check=()=>{if(document.visibilityState!=='visible')return;if(appReady)registration?.update().catch(()=>{});else join();};
+ window.addEventListener('online',check);document.addEventListener('visibilitychange',check);
+ setInterval(check,300000);join().then(check);
  return state=>{fontState=state;tell();};
 }
