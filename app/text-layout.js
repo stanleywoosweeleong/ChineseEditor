@@ -16,7 +16,11 @@ function paintOwnMark(c, char, x, y) {
     const dx = (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2;
     const dy = (ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) / 2;
     c.fillText(char, x - 2 * dx, y - 2 * dy);
-  } else c.fillText(char, x, y);
+  } else {
+    // ：；！？ stay upright, centred in the column.
+    const ink = c.measureText(char);
+    c.fillText(char, x - (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2, y);
+  }
 }
 
 // Canvas does not expose OpenType vertical advances. Use upright em cells for
