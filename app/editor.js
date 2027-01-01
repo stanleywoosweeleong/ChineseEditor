@@ -47,11 +47,10 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks }, { 
     if (!layout || !focused()) return;
     const c = caretBox(layout, head(), row), s = sheet.getBoundingClientRect(), w = workspace.getBoundingClientRect(), pad = Math.min(48, w.height / 5);
     const left = s.left + c.x * scale, top = s.top + c.y * scale, right = left + c.width * scale, bottom = top + c.height * scale;
-    if (top < w.top + pad) workspace.scrollTop -= w.top + pad - top;
-    else if (bottom > w.bottom - pad) workspace.scrollTop += bottom - w.bottom + pad;
-    const side = 14;
-    if (left < w.left + side) workspace.scrollLeft -= w.left + side - left;
-    else if (right > w.right - side) workspace.scrollLeft += right - w.right + side;
+    // Beside very large writing the caret can be longer than the room there is; then its middle shows.
+    const shift = (from, to, start, end) => to - from > end - start ? (from + to - start - end) / 2 : Math.min(0, from - start) || Math.max(0, to - end);
+    workspace.scrollTop += shift(top, bottom, w.top + pad, w.bottom - pad);
+    workspace.scrollLeft += shift(left, right, w.left + 14, w.right - 14);
   }
   function select(anchor, index, atRow) {
     if (anchor <= index) text.setSelectionRange(anchor, index, 'forward');

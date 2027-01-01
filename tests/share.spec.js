@@ -9,7 +9,7 @@ test('the share box passes on the app itself, in the Woo Brothers order',async({
  const message=new URL(await box.locator('#share-whatsapp').getAttribute('href'));expect(message.origin).toBe('https://wa.me');expect(message.searchParams.get('text')).toContain('\n'+ADDRESS);
  const tops=await box.evaluate(el=>['.qr-box','.woo','#share-url','#share-whatsapp','#share-copy'].map(s=>el.querySelector(s).getBoundingClientRect().top));expect([...tops].sort((a,b)=>a-b)).toEqual(tops);
  await expect(box.locator('.qr-box')).toBeInViewport({ratio:1});
- const panel=page.locator('#settings-dialog'),top=()=>panel.evaluate(el=>el.scrollTop);
+ const panel=page.locator('#settings-dialog'),top=()=>panel.locator('.panel-body').first().evaluate(el=>el.scrollTop);
  await expect(page.locator('#settings-heading')).toHaveText('分享軟件');await page.locator('#share-back').click();
  await expect(box).toBeHidden();await expect(page.locator('#settings-heading')).toHaveText('設定');await expect(page.locator('#share-app')).toBeFocused();await expect(page.locator('#share-app')).toBeInViewport();expect(await top()).toBeGreaterThan(0);
  await page.locator('#share-app').click();await page.keyboard.press('Escape');await expect(box).toBeHidden();await expect(panel).toBeVisible();await page.keyboard.press('Escape');await expect(panel).toBeHidden();
@@ -18,6 +18,6 @@ test('the share box passes on the app itself, in the Woo Brothers order',async({
 });
 for(const [width,height] of [[320,568],[390,664],[844,390],[1280,720]])test(`the share box fits ${width} x ${height}`,async({page})=>{
  await page.setViewportSize({width,height});await page.goto('./');await page.locator('#settings').click();await page.locator('#share-app').click();
- expect(await page.locator('#settings-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.querySelector('.woo a').getClientRects().length===1)).toBeTruthy();
+ expect(await page.locator('#share-view').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.querySelector('.woo a').getClientRects().length===1)).toBeTruthy();
  expect(await page.locator('header').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
 });

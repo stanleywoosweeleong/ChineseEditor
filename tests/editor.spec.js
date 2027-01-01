@@ -28,3 +28,13 @@ test('a computer browser without a share window: the picture is copied, then pas
  await page.evaluate(()=>{window.refuse=false;});await page.locator('#copy-picture').click();await expect(page.locator('#export-status')).toContainText('貼上');await expect(page.locator('#export-status a')).toHaveCount(2);
  expect(await page.evaluate(()=>window.copied)).toEqual(['image/png']);await page.locator('#close-dialog').click();
 });
+test('sizes reach from small print to one character that fills the paper', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#text').fill('福');
+  await page.locator('#settings').click();
+  await page.locator('#fontSize').press('End');
+  await expect(page.locator('#fontSize-value')).toHaveText('600');
+  await expect(page.locator('#overflow')).toHaveText('');
+  await page.locator('#fontSize').press('Home');
+  await expect(page.locator('#fontSize-value')).toHaveText('18');
+});
