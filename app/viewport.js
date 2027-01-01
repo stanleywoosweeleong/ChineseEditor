@@ -17,6 +17,13 @@ export function keyboardSpace(view, pageWidth, typing) {
 // uncovered while writing, as on a phone.
 const uncovered = Number(new URLSearchParams(location.search).get('keyboard'));
 export const pointer = uncovered ? { matches: true } : matchMedia('(pointer:coarse)');
+// An iPad says it is a Mac, but a Mac has no touch screen.
+export const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+// On the screen, that is: with a separate keyboard only a low bar of the phone's own is there.
+export function keyboardOpen() {
+  const seen = window.visualViewport, page = document.documentElement;
+  return !!uncovered || !!seen && page.clientHeight - seen.height * pinch(seen, page.clientWidth) > 120;
+}
 const view = () => uncovered && writing ? { width: document.documentElement.clientWidth, height: uncovered, offsetTop: 0 } : window.visualViewport;
 
 // Writing counts as going on for a moment after the field is left, so that what follows from the

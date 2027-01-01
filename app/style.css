@@ -37,7 +37,12 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 /* A thin line that never blinks: it marks the place without drawing the eye. */
 #caret{background:#6f8463;pointer-events:none}
 #text{width:0;height:0;margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;font-weight:400;line-break:anywhere;word-break:break-all;white-space:break-spaces;text-orientation:upright;appearance:none}
+/* The iPhone's own line under a word being typed; the one that is drawn is nearer to it. */
+#text.composing{opacity:.02}
 #text::selection{background:transparent;color:transparent}
+
+/* Behind the iPhone's choices for that word: see choices.js. */
+#choices{position:fixed;left:0;right:0;background:#4a5545;opacity:0;pointer-events:none;transition:opacity .2s}#choices.shown{opacity:1}
 
 /* A phone is all paper, from edge to edge: src.js places the page in it with a small margin. */
 .whole-screen body,.whole-screen main{background:var(--paper)}

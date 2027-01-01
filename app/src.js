@@ -8,7 +8,7 @@ import { initializeOffline } from './pwa.js';
 import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
 import { fingerprint, keepLastPage, PICTURE_SCALE, readLastPage } from './last-page.js';
-import { followKeyboard, pointer } from './viewport.js';
+import { apple, followKeyboard, pointer } from './viewport.js';
 import { carryKept, loadTable, tableReady, toTraditional } from './traditional.js';
 import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS, WEIGHTS } from './text-layout.js';
@@ -73,6 +73,7 @@ $('#app').innerHTML = `
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
+  <div id="choices" aria-hidden="true"></div>
   <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><button id="align" class="icon"></button><button id="direction" class="icon"></button></div>
 </main>
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
@@ -318,7 +319,7 @@ slide('characterSpacing', value => { state[spacingKey()] = value; });
 $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
 
 // Writing
-const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint();
+const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks'), choices: $('#choices') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint();
   // Enlarged, 直書 shows from its first column on, unless the caret is further along.
   if (on && state.orientation === 'vertical') $('.workspace').scrollLeft = $('.workspace').scrollWidth; }, onMove: showAlign, onCommit: () => { keepTyped(); save(); } });
 // Undo brings paragraphs back; this brings their alignment back with them.
@@ -653,8 +654,8 @@ const canShare = file => { try { return !!navigator.canShare?.({ files: [file] }
 const sharing = canShare(new File(['x'], 'x.png', { type: 'image/png' }));
 $('#share').hidden = !sharing;
 // There a download leaves the app for a page with the file on it, while the share window has 儲存影像,
-// so one button does both. An iPad says it is a Mac, but a Mac has no touch screen.
-const oneButton = sharing && (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+// so one button does both.
+const oneButton = sharing && apple;
 if (oneButton) { $('#download').hidden = true; $('#share').innerHTML = `${icons.whatsapp}儲存或分享圖片`; }
 $('#copy-picture').hidden = sharing || editor.touch();
 $('#share').onclick = async () => {
