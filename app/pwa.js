@@ -1,6 +1,7 @@
 export function initializeOffline(settings, beforeReload=()=>true) {
  const section=document.createElement('section');
- section.innerHTML='<div class="section-heading">應用程式與離線使用</div><p class="hint" id="offline-status" role="status">正在準備離線使用…</p><p class="hint">新版本下載完成後會自動儲存並更新。可從瀏覽器選單安裝；蘋果手機請點選「分享」→「加入主畫面」。</p>';
+ section.innerHTML='<h3>離線使用</h3><p class="hint" id="offline-status" role="status">正在準備離線使用…</p><p class="hint" id="install-hint">安裝到手機：按瀏覽器的「分享」或選單，再選「加入主畫面」。</p>';
+ if(matchMedia('(display-mode:standalone)').matches||navigator.standalone||!matchMedia('(pointer:coarse)').matches)section.querySelector('#install-hint').remove();
  settings.append(section);
  const status=section.querySelector('#offline-status');
  if(!('serviceWorker' in navigator)||!import.meta.env.PROD){status.textContent='正式版本支援離線使用。';return;}

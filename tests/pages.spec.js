@@ -18,5 +18,5 @@ test('legacy draft becomes a retained first page and storage errors never clear 
 });
 for(const width of [390,1440])test(`editor uses available screen at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.goto('./');const box=await page.locator('#text').boundingBox();expect(box.width).toBeGreaterThan(width*.9);expect(box.height).toBeGreaterThan(600);
- await page.screenshot({path:`/workspace/ChineseEditor/full-editor-${width}.png`});await page.setViewportSize({width,height:420});const footer=await page.locator('.text-footer').boundingBox();expect(footer.y+footer.height).toBeLessThanOrEqual(420);await expect(page.locator('#text')).toBeVisible();
+ await page.screenshot({path:`test-results/screens/full-editor-${width}.png`});await page.setViewportSize({width,height:420});const text=await page.locator('#text').boundingBox();expect(text.y+text.height).toBeLessThanOrEqual(420);expect(text.height).toBeGreaterThan(200);
 });

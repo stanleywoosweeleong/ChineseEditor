@@ -15,7 +15,8 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 
 - Vertical columns advance right to left; horizontal writing advances left to right.
 - Noto Serif and Noto Sans Chinese fonts bundled locally through Fontsource.
-- Import individual TTF, OTF, WOFF and WOFF2 font files (multiple files at once, up to 40 MB each). ZIP archives are not supported.
+- 字型 in the header opens the font panel: 加入字型 takes TTF, OTF, WOFF and WOFF2 files (several at once, up to 40 MB each), and on a computer font files can also be dropped anywhere on the window. ZIP archives must be unpacked first. Fonts are listed by their own Chinese name where the file has one (WOFF2 keeps its file name), and the same font added twice is kept once.
+- The writing area uses the chosen font and ink. Characters that an imported font lacks come from the bundled Noto Serif on every device.
 - Imported font bytes remain in IndexedDB across browser sessions. Draft and settings use localStorage. Storage is per browser and origin; clearing site data removes it. The app requests persistent storage, but the browser decides whether to grant it.
 - 生宣 / 熟宣 inspired procedural textures; four ink colors.
 - A4 (2480 × 3508) and Letter (2550 × 3300) PNGs suitable for printing at 300 ppi. Select the corresponding paper dimensions when printing; browser-generated PNG metadata does not enforce print sizing.
@@ -35,17 +36,17 @@ Each saved page has its own title, text and formatting. Each page exports as a s
 
 The editable source is in `app/`. Run `npm run publish:prepare` and commit the updated root `index.html` and `assets/` when publishing. These generated files support the existing main-branch Pages setup. Pushes also build and deploy through `.github/workflows/pages.yml`. Vite uses the `/ChineseEditor/` base path. The public app is at https://stanleywoosweeleong.github.io/ChineseEditor/. Run the development server on port 3000 and open `/ChineseEditor/` locally.
 
-## Minimal layout and settings
+## Layout
 
-Formatting lives in the Settings dialog on every screen: writing direction, imported fonts, text size, spacing, ink, paper size and finish. The panel closes with its close button, Escape, or a tap outside; keyboard focus returns to Settings. Writing fills the available viewport on phones and desktops; one Write / Preview switch changes views. The viewport adjusts when the on-screen keyboard changes available height. The same draft and settings survive these view changes.
+One header row holds everything: 頁面 and ＋ on the left; 預覽, 字型, settings and export on the right. Writing fills the window, with a readable line length on wide screens. The font and settings panels show the paper while they are open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside, and focus returns to the button that opened them. Messages about a full page or failed saving appear under the header only when needed.
 
-Phone controls use readable text and at least 44 px touch targets. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, retained fonts and drafts, and export dimensions.
+Controls are at least 44 px tall and text is 17 px or larger. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, fonts, drafts and export dimensions.
 
 ## Character spacing 字距
 
 Settings includes a character-spacing adjustment from −0.10 to +1.00 em, with a reset to zero. Horizontal and vertical values are saved separately, independent of line/column spacing. Horizontal text is shaped as complete lines with the selected font; zero preserves its natural kerning. Current browsers apply additional spacing with Canvas letterSpacing, and wrapping measures the same font and spacing used for drawing. Older browsers without Canvas letterSpacing use measured grapheme positions when spacing is nonzero; zero still uses whole shaped lines.
 
-Vertical Chinese uses upright em cells because Canvas does not expose OpenType vertical advances. Zero means one em between character centers; this is not native vertical-metric kerning. Existing drafts migrate to +0.28 em vertically to preserve the previous 1.28-em rhythm. New drafts start at zero. Fonts with unusual ink overhangs or missing characters can still require adjustment. Preview and export share the same layout function and wait for the font to load.
+Vertical Chinese uses upright em cells because Canvas does not expose OpenType vertical advances. For imported fonts, which often have no vertical punctuation, brackets, dashes and ellipses are the font's own marks turned a quarter, and low-left commas and stops move to the upper right. Zero means one em between character centers; this is not native vertical-metric kerning. Existing drafts migrate to +0.28 em vertically to preserve the previous 1.28-em rhythm. New drafts start at zero. Fonts with unusual ink overhangs or missing characters can still require adjustment. Preview and export share the same layout function and wait for the font to load.
 
 
 ## Installable app and offline mode
@@ -61,9 +62,9 @@ Vertical Chinese uses upright em cells because Canvas does not expose OpenType v
 
 The interface and installation name use Traditional Chinese (`zh-Hant`). Controls, accessibility labels, sharing messages and offline/update status are localized. Technical file-format identifiers and the A4 designation remain where necessary; user writing, custom titles and imported font filenames are not translated. The two legacy built-in English document titles migrate to Chinese. The manifest ID and storage keys remain stable.
 
-UI labels use darker colors and medium/semibold system fonts. Mobile helper text is larger, and representative labels are tested against a 4.5:1 contrast minimum. Artwork still uses the selected custom font and ink settings.
+UI labels use dark colors and medium/semibold system fonts, and representative labels are tested against a 4.5:1 contrast minimum. Artwork still uses the selected custom font and ink settings.
 
 
 ## Saved pages
 
-The footer's 頁面 control opens the saved-page list. 新增一頁 first saves the current page and then creates a blank one; it never clears an existing page. Each page stores its title, text and typography/paper settings in `inkstone-pages-v1`. The legacy single draft migrates into the first page, while the old `inkstone-draft` snapshot remains for compatibility. Deletion requires confirmation and at least one page remains. Storage failures block page creation/switching and automatic reload so unsaved text remains on screen. Pages are local to this browser; clearing site data removes them. Multiple saved pages are separate works, not automatic pagination of a long work.
+頁面 in the header opens the saved-page list. ＋ (新增一頁) first saves the current page and then creates a blank one; it never clears an existing page. Each page stores its title, text and typography/paper settings in `inkstone-pages-v1`. The legacy single draft migrates into the first page, while the old `inkstone-draft` snapshot remains for compatibility. Deletion requires confirmation and at least one page remains. Storage failures block page creation/switching and automatic reload so unsaved text remains on screen. Pages are local to this browser; clearing site data removes them. Multiple saved pages are separate works, not automatic pagination of a long work.

@@ -11,8 +11,8 @@ test('Traditional Chinese screens and accessible contrast on mobile',async({page
    return (luminance([250,249,245])+.05)/(luminance(rgb)+.05);
   });expect(ratio).toBeGreaterThanOrEqual(4.5);
  }
- await page.screenshot({path:'/workspace/ChineseEditor/chinese-mobile.png',fullPage:true});
- await page.locator('#settings').click();await noEnglish();await page.screenshot({path:'/workspace/ChineseEditor/chinese-settings.png'});
+ await page.screenshot({path:'test-results/screens/chinese-mobile.png',fullPage:true});
+ await page.locator('#settings').click();await noEnglish();await page.screenshot({path:'test-results/screens/chinese-settings.png'});
  await page.locator('#close-settings').click();await page.locator('#view-toggle').click();await noEnglish();
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await noEnglish();
 });

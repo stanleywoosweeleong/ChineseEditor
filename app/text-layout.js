@@ -1,6 +1,24 @@
 const segmenter = new Intl.Segmenter('zh', { granularity: 'grapheme' });
 const graphemes = text => Array.from(segmenter.segment(text), item => item.segment);
 
+const punct = {'，':'︐','。':'︒','、':'︑','：':'︓','；':'︔','！':'︕','？':'︖','（':'︵','）':'︶','「':'﹁','」':'﹂','『':'﹃','』':'﹄','—':'︱','…':'︙'};
+export const VERTICAL_FORMS = Object.values(punct).join('');
+export const fontStack = font => `"${font}", "Noto Serif SC", serif`;
+
+// Imported fonts often have no vertical punctuation, which would bring in marks
+// from another typeface. Turn or move the font's own marks instead.
+function paintOwnMark(c, char, x, y) {
+  if ('（）「」『』—…'.includes(char)) {
+    c.save(); c.translate(x, y); c.rotate(Math.PI / 2); c.fillText(char, 0, 0); c.restore();
+  } else if ('，。、'.includes(char)) {
+    // A mark low on the left moves to the upper right; a centred one stays put.
+    const ink = c.measureText(char);
+    const dx = (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2;
+    const dy = (ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) / 2;
+    c.fillText(char, x - 2 * dx, y - 2 * dy);
+  } else c.fillText(char, x, y);
+}
+
 // Canvas does not expose OpenType vertical advances. Use upright em cells for
 // vertical Chinese; horizontal runs use the selected font's real shaping metrics.
 export function paintText(c, state, width, height) {
@@ -8,19 +26,20 @@ export function paintText(c, state, width, height) {
   const vertical = state.orientation === 'vertical';
   const gap = size * Number(vertical ? state.verticalSpacing : state.horizontalSpacing);
   c.fillStyle = state.ink;
-  c.font = `400 ${size}px "${state.font}", serif`;
+  c.font = `400 ${size}px ${fontStack(state.font)}`;
   c.textBaseline = 'middle';
   c.fontKerning = 'normal';
   if ('letterSpacing' in c) c.letterSpacing = '0px';
   if (vertical) {
     let x = width - m - size / 2, y = m + size / 2;
     c.textAlign = 'center';
-    const punct = {'，':'︐','。':'︒','、':'︑','：':'︓','；':'︔','！':'︕','？':'︖','（':'︵','）':'︶','「':'﹁','」':'﹂','『':'﹃','』':'﹄','—':'︱','…':'︙'};
+    const ownMarks = state.font.startsWith('custom-');
     for (const char of graphemes(state.text.replace(/\r\n?/g, '\n'))) {
       if (char === '\n') { x -= line; y = m + size / 2; continue; }
       if (y + size / 2 > height - m) { x -= line; y = m + size / 2; }
       if (x - size / 2 < m) return true;
-      c.fillText(punct[char] || char, x, y);
+      if (ownMarks && punct[char]) paintOwnMark(c, char, x, y);
+      else c.fillText(punct[char] || char, x, y);
       y += size + gap;
     }
     return false;

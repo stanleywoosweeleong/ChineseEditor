@@ -15,7 +15,7 @@ test('custom font natural shaping and adjusted spacing match preview and PNG',as
  await recordDrawing(page);await page.goto('./');await page.locator('#text').fill('AVATAR café');await page.locator('#settings').click();
  await page.locator('[data-direction=horizontal]').click();
  const dir='node_modules/@fontsource/noto-serif-sc/files/';const font=fs.readdirSync(dir).find(f=>f.includes('-latin-400-normal.woff2'));
- await page.locator('#font-file').setInputFiles(dir+font);await expect(page.locator('.font-row')).toHaveCount(1);
+ await page.locator('#font-file').setInputFiles(dir+font);await expect(page.locator('#text')).toHaveCSS('font-family',/custom-/);
  await expect(page.locator('#characterSpacing')).toHaveValue('0');
  await expect.poll(()=>page.evaluate(()=>window.inkCalls.filter(c=>c.preview&&c.font.includes('custom-')&&c.text==='AVATAR café'&&c.tracking==='0px').length)).toBeGreaterThan(0);
  await tracking(page,0.2);
@@ -24,7 +24,7 @@ test('custom font natural shaping and adjusted spacing match preview and PNG',as
  await page.locator('#close-settings').click();await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();
  const exported=await page.evaluate(()=>window.inkCalls.filter(c=>!c.preview&&c.text==='AVATAR café').at(-1));
  expect({...exported,preview:true}).toEqual(preview);
- await page.locator('#close-dialog').click();await page.reload();await page.locator('#settings').click();await expect(page.locator('#characterSpacing')).toHaveValue('0.2');await expect(page.locator('#font')).toHaveValue(/custom-/);
+ await page.locator('#close-dialog').click();await page.reload();await page.locator('#settings').click();await expect(page.locator('#characterSpacing')).toHaveValue('0.2');await expect(page.locator('#text')).toHaveCSS('font-family',/custom-/);
  await page.locator('#reset-tracking').click();await expect(page.locator('#characterSpacing')).toHaveValue('0');
 });
 test('vertical tracking is independent of column spacing and horizontal tracking',async({page})=>{
