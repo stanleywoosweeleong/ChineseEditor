@@ -297,6 +297,7 @@ function update() {
   for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attribute] === state[key])));
   $('#pages-button').textContent = `頁面 ${pages.list().length}`;
   showDirection();
+  showAlign();
   const tracking = Number(state[spacingKey()]);
   $('#characterSpacing').value = tracking;
   $('#characterSpacing-value').textContent = `${tracking > 0 ? '+' : ''}${tracking.toFixed(2)}`;
@@ -314,7 +315,8 @@ function update() {
 const TEXTURE_SCALE = 1.5, measuring = document.createElement('canvas').getContext('2d');
 let renderToken = 0, ready = false, zoomed = false, texture = {};
 const dimensions = () => state.size === 'A4' ? [210/25.4*96, 297/25.4*96] : [816, 1056];
-const layoutPage = () => layoutText(measuring, {...state, font: activeFont()}, ...dimensions());
+// Until the font is there, the page shows without its writing, in its final size.
+const layoutPage = () => layoutText(measuring, {...state, text: ready ? state.text : '', font: activeFont()}, ...dimensions());
 function random(seed) { return () => { seed = (seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
 const PAPER = { raw: '#f2eddf', sized: '#f6f0e3' };
 function paintPaper(c, w, h) {
@@ -349,7 +351,6 @@ function pageScale(w, h) {
   return Math.max(whole, 16 / size, comfortable);
 }
 function paint() {
-  if (!ready) return;
   const [w, h] = dimensions(), scale = pageScale(w, h), layout = layoutPage(), extra = spill(layout), vertical = layout.vertical;
   const width = w + (vertical ? extra : 0), height = h + (vertical ? 0 : extra), canvas = $('#page'), sheet = $('.sheet');
   sheet.style.width = `${w * scale}px`; sheet.style.height = `${h * scale}px`;
@@ -364,6 +365,7 @@ function paint() {
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.setTransform(sharp, 0, 0, sharp, (width - w) * sharp, 0);
   c.drawImage(paperTexture(), 0, 0, w, h);
+  if (!ready) return;
   paintText(c, layout);
   $('#overflow').textContent = layout.overflow ? `紙張已滿，超出 ${layout.overflow} 字。請縮小字級或減少文字。` : '';
   editor.fit(layout, scale);

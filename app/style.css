@@ -34,7 +34,7 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 .composing{border-bottom:2px solid #5f7a54}.composing.side{border-bottom:0;border-right:2px solid #5f7a54}
 /* A thin line that never blinks: it marks the place without drawing the eye. */
 #caret{background:#6f8463;pointer-events:none}
-#text{margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;font-weight:400;line-break:anywhere;word-break:break-all;white-space:break-spaces;text-orientation:upright;appearance:none}
+#text{width:0;height:0;margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;font-weight:400;line-break:anywhere;word-break:break-all;white-space:break-spaces;text-orientation:upright;appearance:none}
 #text::selection{background:transparent;color:transparent}
 
 /* Under the paper: the alignment of the paragraph being written, whose lines turn with the
@@ -42,6 +42,8 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 .bar{display:flex;flex-shrink:0;justify-content:center;gap:20px;padding:4px 10px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 .aligning{display:flex;gap:6px}
 .bar button{width:52px}
+/* Not one of a set, so it never looks selected, not even under the mouse after a click. */
+@media(hover:hover){#direction:hover:enabled{background:none;border-color:#879a76}}
 .aligning.upright svg{transform:rotate(90deg)}
 .typing .bar{padding-bottom:4px}
 
