@@ -66,6 +66,7 @@ h2,h3,p{margin:0}h2{font-size:20px;font-weight:600}h3{font-size:17px;font-weight
 .export-note{display:grid;place-content:center;height:3em;margin:10px 0;line-height:1.45;text-align:center}
 .export-note:has(#export-status:not(:empty)) #export-details{display:none}
 #share{border-color:#879a76}
+.export-note a{color:inherit;text-underline-offset:4px}
 .whatsapp,#share.whatsapp{border-color:transparent;background:#25d366;color:#073b1c}
 @media(hover:hover){.whatsapp:hover:enabled{background:#3fdc79}}
 .export-actions .choices{flex-wrap:wrap}.export-actions .whatsapp{flex-grow:1.3}
