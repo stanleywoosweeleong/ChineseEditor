@@ -40,7 +40,7 @@ The editable source is in `app/`. Run `npm run publish:prepare` and commit the u
 
 ## Layout
 
-One header row holds 頁面 and ＋ on the left, 設定 and 匯出 on the right. Below it is the paper, and under the paper one bar with two direction symbols (直書, 橫書) and the three alignment buttons. Changing direction keeps the text, the caret and each paragraph's alignment. 設定 shows the paper while it is open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside. On a computer the caret then returns to the writing; on a phone the keyboard stays away.
+One header row holds 頁面 and ＋ on the left, 設定 and 匯出 on the right. Below it is the paper, and under the paper one bar with the three alignment buttons and two direction symbols (直書, 橫書). Changing direction keeps the text, the caret and each paragraph's alignment. 設定 shows the paper while it is open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside. On a computer the caret then returns to the writing; on a phone the keyboard stays away.
 
 The whole page is shown. On a phone it is enlarged while writing and follows the caret above the keyboard; a tap beside the paper, or the keyboard's own button, shows the whole page again.
 

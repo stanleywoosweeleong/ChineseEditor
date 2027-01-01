@@ -56,7 +56,7 @@ $('#app').innerHTML = `
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
-  <div class="bar"><div class="directions" role="group" aria-label="書寫方向">${[['vertical','直書'],['horizontal','橫書']].map(([id,name]) => `<button class="icon" data-direction="${id}" aria-label="${name}" title="${name}">${icons[id]}</button>`).join('')}</div><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div></div>
+  <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><div class="directions" role="group" aria-label="書寫方向">${[['vertical','直書'],['horizontal','橫書']].map(([id,name]) => `<button class="icon" data-direction="${id}" aria-label="${name}" title="${name}">${icons[id]}</button>`).join('')}</div></div>
 </main>
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
 ${panel('settings', '設定', `
