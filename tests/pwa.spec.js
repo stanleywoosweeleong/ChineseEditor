@@ -20,7 +20,7 @@ test('offline app, Chinese fonts, imported fonts and export survive reload witho
  const assets=await page.evaluate(async()=>{const names=await caches.keys();const own=names.find(n=>n.startsWith('inkstone-chinese-editor-v1-'));return (await (await caches.open(own)).keys()).map(r=>new URL(r.url).pathname);});
  expect(assets.every(path=>path.startsWith('/ChineseEditor/'))).toBeTruthy();expect(assets.filter(path=>path.endsWith('.woff2')).length).toBeGreaterThan(100);
 });
-test('an available update waits for approval and preserves the draft',async({page})=>{
+test('automatic updates wait for IME completion and preserve the draft',async({page})=>{
  test.setTimeout(60000);
  const { createServer }=await import('node:http');const { resolve, extname }=await import('node:path');
  const root=resolve('dist');let update=false;
@@ -39,10 +39,11 @@ test('an available update waits for approval and preserves the draft',async({pag
  try{
   await page.goto(`http://127.0.0.1:${server.address().port}/ChineseEditor/`);await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await page.locator('#text').fill('更新後保留的文字');await page.locator('#settings').click();
+  await page.locator('#text').dispatchEvent('compositionstart');
   update=true;await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
-  await expect(page.locator('#app-update')).toBeVisible();await expect(page.locator('#offline-status')).toContainText('新版本已準備好');
+  await expect(page.locator('#offline-status')).toContainText('完成選字');
   expect(await page.evaluate(()=>localStorage.getItem('inkstone-draft'))).toContain('更新後保留的文字');
-  await Promise.all([page.waitForEvent('load'),page.locator('#app-update').click()]);
+  await Promise.all([page.waitForEvent('load'),page.locator('#text').dispatchEvent('compositionend')]);
   await expect(page.locator('#text')).toHaveValue('更新後保留的文字');
   expect(await page.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('inkstone-chinese-editor-v1-')).length)).toBe(2);
  }finally{await page.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

@@ -93,3 +93,26 @@ dialog p{color:#53614a}h1,h2{font-family:"Noto Serif SC",serif;color:#293c2b}
 h1,h2,.settings-heading h2{font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;font-weight:600}
 .workspace-toolbar{justify-content:flex-end}.title-input{margin-top:0}
 @media(max-width:767px){.workspace-toolbar{display:none}.workspace .canvas-space{margin-top:0}}
+/* Writing uses the full viewport; preview is a separate view on every device. */
+body{height:var(--editor-height,100dvh);overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+header{flex-shrink:0;position:relative}
+main,.focused main{display:flex;flex:1;min-height:0;overflow:hidden}
+main aside{display:flex;flex:1;min-width:0;min-height:0;border:0;padding:16px 24px max(10px,env(safe-area-inset-bottom));background:#faf9f5}
+.writing-controls{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.title-input{flex-shrink:0;width:100%;margin:0 0 8px;min-height:44px;font-size:22px}
+aside textarea{flex:1;min-height:0!important;height:auto!important;width:100%;resize:none;border:0;border-radius:0;background:transparent;padding:8px 0;font-size:20px;line-height:1.9;overflow:auto}
+.text-footer{flex-shrink:0;min-height:44px;margin-top:4px;align-items:center}
+.page-actions{display:flex;gap:18px;align-items:center}.page-actions button{min-height:44px;font-size:13px}
+.view-toggle{display:inline-flex}
+body[data-view=write] .workspace{display:none}
+body[data-view=preview] main aside{display:none}
+body[data-view=preview] .workspace{display:block;flex:1;min-width:0;overflow:auto}
+.workspace-toolbar{display:none}
+#pages-dialog{padding:0;width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#page-list{padding:8px 18px}.saved-page{display:flex;border-bottom:1px solid #dce1d5;align-items:center;gap:10px}
+.open-page{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:15px 10px;color:#35472f;border-radius:5px}
+.open-page[aria-current=true]{background:#e8eddf}.open-page strong,.open-page span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.open-page strong{font-size:16px}.open-page span{font-size:13px;color:#56634e;margin-top:7px;font-weight:400}
+.delete-page{min-height:44px;padding:10px;border:0;background:none;color:#854334}.pages-note{padding:0 24px 16px}
+@media(max-width:767px){main aside{padding:10px 18px max(6px,env(safe-area-inset-bottom));min-height:0}.title-input{font-size:21px}aside textarea{font-size:19px}.page-actions{gap:10px}.text-footer{font-size:12px}.workspace{padding:18px}}

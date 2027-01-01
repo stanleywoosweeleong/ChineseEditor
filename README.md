@@ -1,4 +1,4 @@
-# Inkstone 墨石
+# 墨
 
 A minimalist Chinese writing editor built with Vite and browser APIs.
 
@@ -21,11 +21,11 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 - A4 (2480 × 3508) and Letter (2550 × 3300) PNGs suitable for printing at 300 ppi. Select the corresponding paper dimensions when printing; browser-generated PNG metadata does not enforce print sizing.
 - Preview and export use the same canvas renderer. Exports are blocked when text exceeds the single page.
 - Web Share API sends the PNG through the device share sheet. Choose WhatsApp where installed and available. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
-- Responsive layout, focus mode, and draft autosave. No server database or analytics.
+- Full-viewport writing, a separate preview, multiple saved pages, and autosave. No server database or analytics.
 
 ## Limits
 
-This is a single-page editor with character-based Chinese line wrapping. It does not implement full professional Chinese typesetting rules, multi-page pagination, or contextual shaping for complex scripts. Paper effects are visual textures, not a physical ink absorption simulation. The installed app works offline after its initial cache completes.
+Each saved page has its own title, text and formatting. Each page exports as a single image with character-based Chinese line wrapping. It does not implement full professional Chinese typesetting rules, multi-page pagination, or contextual shaping for complex scripts. Paper effects are visual textures, not a physical ink absorption simulation. The installed app works offline after its initial cache completes.
 
 ## Verification
 
@@ -37,7 +37,7 @@ The editable source is in `app/`. Run `npm run publish:prepare` and commit the u
 
 ## Minimal layout and settings
 
-Formatting lives in the Settings dialog on every screen: writing direction, imported fonts, text size, spacing, ink, paper size and finish. The panel closes with its close button, Escape, or a tap outside; keyboard focus returns to Settings. Below 768 px, one Write / Preview switch replaces the tab bar. Wider screens show writing and preview side by side. The same draft and settings survive these view changes.
+Formatting lives in the Settings dialog on every screen: writing direction, imported fonts, text size, spacing, ink, paper size and finish. The panel closes with its close button, Escape, or a tap outside; keyboard focus returns to Settings. Writing fills the available viewport on phones and desktops; one Write / Preview switch changes views. The viewport adjusts when the on-screen keyboard changes available height. The same draft and settings survive these view changes.
 
 Phone controls use readable text and at least 44 px touch targets. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, retained fonts and drafts, and export dimensions.
 
@@ -53,7 +53,7 @@ Vertical Chinese uses upright em cells because Canvas does not expose OpenType v
 - Dedicated Inkstone icon: SVG source, 192/512 px app icons, a maskable icon, 180 px Apple touch icon and 32 px favicon. Regenerate with `npm run icons` (Chromium required).
 - Stable manifest ID: `/ChineseEditor/inkstone`. Scope: `/ChineseEditor/`. Launch URL: `/ChineseEditor/?source=pwa`. This identity is separate from ChineseBible and should remain unchanged across releases.
 - `npm run build` creates a content-versioned service worker and precaches the shell, icons and all bundled font subsets (about 12 MB). Offline readiness appears in Settings only after installation. First use needs internet; clearing browser site data removes offline files, drafts and imported fonts.
-- Updates install as a complete release and wait for **Settings → App & offline → Update & reload**, or until old tabs close. No automatic reload interrupts writing. Drafts and custom fonts stay in localStorage/IndexedDB. The previous cache is retained for older tabs; cleanup only touches Inkstone's namespaced caches.
+- Updates install as a complete release and apply automatically after saving the active page. The app waits for Chinese IME composition to finish and blocks reload if saving fails. Checks run every 30 seconds while visible, and on focus, visibility restoration and reconnection. Background/suspended browsers may delay checks; network access is required to download updates. The previous cache is retained for older tabs; cleanup only touches Inkstone's namespaced caches. Users of the previous manual-update release need to accept this update once.
 - Install using the browser menu where supported. On iPhone, use Safari's Share → Add to Home Screen. Browser install UI varies. Sending a WhatsApp message still requires connectivity.
 - Both the workflow artifact and branch-based Pages output include the manifest, worker and icons. `npm run publish:prepare` refreshes the committed published files.
 
@@ -62,3 +62,8 @@ Vertical Chinese uses upright em cells because Canvas does not expose OpenType v
 The interface and installation name use Traditional Chinese (`zh-Hant`). Controls, accessibility labels, sharing messages and offline/update status are localized. Technical file-format identifiers and the A4 designation remain where necessary; user writing, custom titles and imported font filenames are not translated. The two legacy built-in English document titles migrate to Chinese. The manifest ID and storage keys remain stable.
 
 UI labels use darker colors and medium/semibold system fonts. Mobile helper text is larger, and representative labels are tested against a 4.5:1 contrast minimum. Artwork still uses the selected custom font and ink settings.
+
+
+## Saved pages
+
+The footer's 頁面 control opens the saved-page list. 新增一頁 first saves the current page and then creates a blank one; it never clears an existing page. Each page stores its title, text and typography/paper settings in `inkstone-pages-v1`. The legacy single draft migrates into the first page, while the old `inkstone-draft` snapshot remains for compatibility. Deletion requires confirmation and at least one page remains. Storage failures block page creation/switching and automatic reload so unsaved text remains on screen. Pages are local to this browser; clearing site data removes them. Multiple saved pages are separate works, not automatic pagination of a long work.
