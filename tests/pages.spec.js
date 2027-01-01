@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 test('multiple pages retain text and their own formatting after switching and reopening',async({page})=>{
  await page.goto('./');await page.locator('#pages-button').click();await page.locator('#title').fill('第一頁');await page.locator('#close-pages').click();await page.locator('#text').fill('第一頁的內容');
- await page.locator('#settings').click();await page.locator('[data-direction=horizontal]').click();await page.locator('[data-size=Letter]').click();await page.locator('#close-settings').click();
+ await page.locator('#settings').click();await page.locator('[data-direction=horizontal]').dispatchEvent('click');await page.locator('[data-size=Letter]').click();await page.locator('#close-settings').click();
  await page.locator('#reset').click();await expect(page.locator('#text')).toHaveValue('');await page.locator('#pages-button').click();await page.locator('#title').fill('第二頁');await page.locator('#close-pages').click();await page.locator('#text').fill('第二頁的內容');
- await page.locator('#settings').click();await page.locator('[data-direction=vertical]').click();await page.locator('[data-size=A4]').click();await page.locator('#close-settings').click();
+ await page.locator('#settings').click();await page.locator('[data-direction=vertical]').dispatchEvent('click');await page.locator('[data-size=A4]').click();await page.locator('#close-settings').click();
  await page.locator('#pages-button').click();await expect(page.locator('.open-page')).toHaveCount(2);await page.locator('.open-page').filter({hasText:'第一頁'}).click();await expect(page.locator('#text')).toHaveValue('第一頁的內容');
  await page.locator('#settings').click();await expect(page.locator('[data-direction=horizontal]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-size=Letter]')).toHaveAttribute('aria-pressed','true');await page.locator('#close-settings').click();
  await page.reload();await expect(page.locator('#text')).toHaveValue('第一頁的內容');await page.locator('#pages-button').click();await page.locator('.open-page').filter({hasText:'第二頁'}).click();await expect(page.locator('#text')).toHaveValue('第二頁的內容');

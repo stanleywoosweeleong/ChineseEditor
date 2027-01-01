@@ -3,7 +3,7 @@ import fs from 'node:fs';
 test('writing, persistence, page dimensions, overflow and mobile layout',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('./');await expect(page.locator('#page')).toHaveJSProperty('width',1191);
- await page.locator('#text').fill('山水之間\n心有清風');await page.locator('#settings').click();await page.locator('[data-direction="horizontal"]').click();await page.locator('#close-settings').click();await page.reload();
+ await page.locator('#text').fill('山水之間\n心有清風');await page.locator('#settings').click();await page.locator('[data-direction="horizontal"]').dispatchEvent('click');await page.locator('#close-settings').click();await page.reload();
  await expect(page.locator('#text')).toHaveValue('山水之間\n心有清風');await expect(page.locator('[data-direction="horizontal"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2480 × 3508');
  const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();const d=await downloadPromise;const b=fs.readFileSync(await d.path());expect(b.readUInt32BE(16)).toBe(2480);expect(b.readUInt32BE(20)).toBe(3508);

@@ -24,3 +24,11 @@ test('alignment belongs to the paragraph, is kept, and leaves older pages as the
  const aligns = () => page.evaluate(() => JSON.parse(localStorage.getItem('inkstone-pages-v1')).pages[0].data.aligns);
  expect(await aligns()).toEqual(['center']); await page.reload(); await page.keyboard.type('。'); expect(await aligns()).toEqual(['center']);
 });
+test('the bar fits the narrowest phone in one row and changes direction without moving the caret', async ({ page }) => {
+ await page.setViewportSize({ width: 320, height: 568 }); await page.goto('./');
+ const tops = await page.locator('.bar button').evaluateAll(all => all.map(b => b.getBoundingClientRect()).map(r => [r.top, r.left >= 0 && r.right <= innerWidth]));
+ expect(new Set(tops.map(t => t[0])).size).toBe(1); expect(tops.every(t => t[1])).toBe(true);
+ await page.locator('#text').fill('題目\n內文第一行'); await page.keyboard.press('Control+Home'); await page.locator('[data-align=center]').click();
+ await page.locator('[data-direction=horizontal]').click(); await expect(page.locator('[data-direction=horizontal]')).toHaveAttribute('aria-pressed', 'true');
+ expect(await selection(page)).toEqual([0, 0]); await expect(page.locator('#text')).toBeFocused(); await expect(page.locator('[data-align=center]')).toHaveAttribute('aria-pressed', 'true');
+});

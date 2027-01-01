@@ -31,6 +31,9 @@ const icons = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4M7 11H5v9.5h14V11h-2"/>'),
+  // The arrow is the first line of writing; the others follow it.
+  vertical: svg('<path d="M18.5 4v16M15.5 17l3 3 3-3M10.5 4v16M4 4v16"/>'),
+  horizontal: svg('<path d="M4 5.5h16M17 2.5l3 3-3 3M4 13.5h16M4 20h16"/>'),
   start: svg('<path d="M4 6h16M4 12h10M4 18h13"/>'),
   center: svg('<path d="M4 6h16M7 12h10M5.5 18h13"/>'),
   end: svg('<path d="M4 6h16M10 12h10M7 18h13"/>'),
@@ -53,12 +56,11 @@ $('#app').innerHTML = `
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
-  <div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div>
+  <div class="bar"><div class="directions" role="group" aria-label="書寫方向">${[['vertical','直書'],['horizontal','橫書']].map(([id,name]) => `<button class="icon" data-direction="${id}" aria-label="${name}" title="${name}">${icons[id]}</button>`).join('')}</div><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div></div>
 </main>
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
 ${panel('settings', '設定', `
   <section><h3>字型</h3><div id="font-list"></div><button id="import" class="wide">${icons.plus} 加入字型</button><input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2" multiple hidden></section>
-  <section><h3>書寫方向</h3><div class="choices">${choice('direction','vertical','直書')}${choice('direction','horizontal','橫書')}</div></section>
   <section>${slider('fontSize','字級',18,64,1)}${slider('characterSpacing','字距',-0.1,1,0.01)}<button id="reset-tracking" class="text-button">字距歸零</button>${slider('spacing','行距',1.2,2.8,0.1)}</section>
   <section><h3>墨色</h3><div class="choices">${[['#303a32','松煙綠'],['#202020','濃墨黑'],['#666957','苔蘚綠'],['#80433a','硃砂紅']].map(([c,n]) => `<button class="ink" data-ink="${c}" style="--ink:${c}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div></section>
   <section><h3>紙張</h3><div class="choices">${choice('size','A4','A4')}${choice('size','Letter','美式信紙')}</div><div class="choices">${choice('paper','raw','生宣')}${choice('paper','sized','熟宣')}</div></section>`)}
@@ -270,9 +272,10 @@ function showAlign() {
     b.setAttribute('aria-pressed', String(Array.from({ length: to - from + 1 }, (_, n) => state.aligns[from + n] || 'start').every(a => a === align)));
   });
 }
+// The bar leaves the caret, and the phone's keyboard, where they are.
+$('.bar').addEventListener('mousedown', e => e.preventDefault());
+$('.directions').addEventListener('click', () => { if (!editor.touch()) editor.focus(); editor.reveal(); });
 document.querySelectorAll('[data-align]').forEach(b => {
-  // Keep the caret, and the phone's keyboard, where they are.
-  b.addEventListener('mousedown', e => e.preventDefault());
   b.onclick = () => { state.aligns = setAligns(state.aligns, ...editor.paragraphs(), b.dataset.align); save(); editor.focus(); };
 });
 

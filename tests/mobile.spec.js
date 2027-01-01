@@ -7,7 +7,7 @@ for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024]]) {
   if(mobile)expect((await page.locator('#text').boundingBox()).y).toBeLessThan(height/2);
   await page.locator('#text').fill('山水之間\n心有清風');
   await page.locator('#settings').click();
-  await page.locator('[data-direction=horizontal]').click();await page.locator('[data-size=Letter]').click();await page.locator('[data-paper=sized]').click();
+  await page.locator('[data-direction=horizontal]').dispatchEvent('click');await page.locator('[data-size=Letter]').click();await page.locator('[data-paper=sized]').click();
   if(mobile){
    for(const selector of ['#fontSize','.ink','[data-direction=vertical]','[data-size=A4]'])expect((await page.locator(selector).first().boundingBox()).height).toBeGreaterThanOrEqual(44);
   }

@@ -36,11 +36,14 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 #text{margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;font-weight:400;line-break:anywhere;word-break:break-all;white-space:break-spaces;text-orientation:upright;appearance:none}
 #text::selection{background:transparent;color:transparent}
 
-/* Alignment of the paragraph being written; the lines turn with the writing direction. */
-.aligning{display:flex;flex-shrink:0;justify-content:center;gap:6px;padding:4px 10px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.aligning button{width:56px}
+/* Under the paper: the writing direction, then the alignment of the paragraph being written,
+   whose lines turn with the direction. */
+.bar{display:flex;flex-shrink:0;justify-content:center;padding:4px 10px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.directions,.aligning{display:flex;gap:6px}
+.aligning{margin-left:14px;padding-left:14px;border-left:1px solid var(--line)}
+.bar button{width:52px}
 .aligning.upright svg{transform:rotate(90deg)}
-.typing .aligning{padding-bottom:4px}
+.typing .bar{padding-bottom:4px}
 
 dialog{border:1px solid var(--line);background:var(--bg);color:inherit;padding:0;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#28302340}
@@ -98,6 +101,6 @@ label[for=title]{display:block;margin-bottom:8px;font-weight:600}
   .panel-body{padding-left:20px;padding-right:20px}
 }
 @media(max-width:767px){.stage{--edge:16px}}
-@media(max-width:370px){header{padding-inline:6px;gap:0}header button{padding:0 6px}}
+@media(max-width:370px){.directions,.aligning{gap:2px}.aligning{margin-left:8px;padding-left:8px}.bar button{width:44px}header{padding-inline:6px;gap:0}header button{padding:0 6px}}
 @media(max-height:500px) and (orientation:landscape){header{height:52px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
