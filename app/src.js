@@ -7,6 +7,7 @@ import { openPages } from './pages.js';
 import { initializeOffline } from './pwa.js';
 import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
+import { followKeyboard } from './viewport.js';
 import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
 
@@ -74,6 +75,10 @@ ${panel('settings', '設定', `
 
 // Back to the writing on a computer; on a phone that would bring up the keyboard.
 const leave = button => editor.touch() ? button.focus() : editor.focus();
+
+// The ring around a focused button is for the keyboard; iPhone also draws it after a tap.
+addEventListener('keydown', () => document.documentElement.classList.add('keys'), true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'), true);
 
 // Panels: one way to open and close; the paper stays in view while styling.
 function setupPanel(id, button, { styling = false, open } = {}) {
@@ -381,7 +386,7 @@ function paperTexture() {
 // The whole page shows, unless that would make the writing too small to read.
 // On a phone the page is enlarged while writing.
 function pageScale(w, h) {
-  const area = $('.workspace'), W = area.offsetWidth, H = area.offsetHeight, edge = matchMedia('(max-width:767px)').matches ? 16 : 24, size = state.fontSize;
+  const area = $('.workspace'), W = area.offsetWidth, H = area.offsetHeight, edge = matchMedia('(max-width:767px)').matches ? 12 : 24, size = state.fontSize;
   const whole = Math.max(.1, Math.min((W - 2 * edge) / w, (H - 2 * edge) / h));
   if (!editor.touch()) return Math.max(whole, Math.min((W - 2 * edge) / w, 14 / size));
   if (!zoomed) return whole;
@@ -503,14 +508,7 @@ $('#copy-picture').onclick = async () => {
   tellExport('圖片已複製。', link('whatsapp://app', '打開 WhatsApp'), '（或', web, '），', document.createElement('br'), `在對話中按 ${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'}V 貼上。`);
 };
 
-// Keep the paper above the on-screen keyboard; pinch zoom must not shrink it.
-function fitWindow() {
-  const v = window.visualViewport, root = document.documentElement.style;
-  root.setProperty('--editor-height', `${v ? v.height*v.scale : innerHeight}px`);
-  // iPhone slides the page up when the keyboard opens; follow it, so the header stays in view.
-  root.setProperty('--editor-top', `${v && v.scale < 1.01 ? v.offsetTop : 0}px`);
-}
-window.visualViewport?.addEventListener('resize', fitWindow); window.visualViewport?.addEventListener('scroll', fitWindow); addEventListener('resize', fitWindow); fitWindow();
+followKeyboard();
 
 showState();
 update();

@@ -35,3 +35,14 @@ test('settings preserve writing through rotation and return to the writing on cl
  await page.setViewportSize({width:390,height:844});await expect(page.locator('#settings-dialog')).toBeVisible();await page.locator('#close-settings').click();await expect(page.locator('#page')).toBeVisible();
  await page.setViewportSize({width:1440,height:1080});await expect(page.locator('#text')).toBeVisible();await expect(page.locator('#text')).toHaveCSS('font-family',/Noto Sans SC/);await page.screenshot({path:'test-results/screens/minimal-desktop.png',fullPage:true});
 });
+// An iPhone whose Safari page zoom is 125% reports visualViewport.scale 1.25 at rest.
+test('the app is exactly as tall as the screen, whatever page zoom the phone reports',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(VisualViewport.prototype,'scale',{get:()=>1.25}));
+ await page.setViewportSize({width:352,height:715});await page.goto('./');
+ for(const focus of [false,true]){
+  if(focus)await page.locator('#text').focus();
+  await expect.poll(async()=>{const bar=await page.locator('.bar').boundingBox();return Math.round(bar.y+bar.height);}).toBe(715);
+  expect(Math.round((await page.locator('header').boundingBox()).y)).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(715);
+ }
+});
