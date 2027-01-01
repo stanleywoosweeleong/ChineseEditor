@@ -116,3 +116,5 @@ body[data-view=preview] .workspace{display:block;flex:1;min-width:0;overflow:aut
 .open-page strong{font-size:16px}.open-page span{font-size:13px;color:#56634e;margin-top:7px;font-weight:400}
 .delete-page{min-height:44px;padding:10px;border:0;background:none;color:#854334}.pages-note{padding:0 24px 16px}
 @media(max-width:767px){main aside{padding:10px 18px max(6px,env(safe-area-inset-bottom));min-height:0}.title-input{font-size:21px}aside textarea{font-size:19px}.page-actions{gap:10px}.text-footer{font-size:12px}.workspace{padding:18px}}
+
+.text-footer{justify-content:flex-end}
