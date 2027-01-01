@@ -29,7 +29,7 @@ test('the bar fits the narrowest phone in one row and changes direction without 
  const tops = await page.locator('.bar button').evaluateAll(all => all.map(b => b.getBoundingClientRect()).map(r => [r.top, r.left >= 0 && r.right <= innerWidth]));
  expect(new Set(tops.map(t => t[0])).size).toBe(1); expect(tops.every(t => t[1])).toBe(true);
  await page.locator('#text').fill('題目\n內文第一行'); await page.keyboard.press('Control+Home'); await page.locator('[data-align=center]').click();
- await page.locator('[data-direction=horizontal]').click(); await expect(page.locator('[data-direction=horizontal]')).toHaveAttribute('aria-pressed', 'true');
+ await page.locator('#direction:not([data-now=horizontal])').click(); await expect(page.locator('#direction')).toHaveAttribute('data-now','horizontal');
  expect(await selection(page)).toEqual([0, 0]); await expect(page.locator('#text')).toBeFocused(); await expect(page.locator('[data-align=center]')).toHaveAttribute('aria-pressed', 'true');
 });
 for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [844, 390]]) test(`the export window previews the file itself and keeps its size at ${width}x${height}`, async ({ page }) => {

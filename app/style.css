@@ -40,7 +40,7 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 /* Under the paper: the alignment of the paragraph being written, whose lines turn with the
    writing direction, then the direction itself. */
 .bar{display:flex;flex-shrink:0;justify-content:center;gap:20px;padding:4px 10px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.directions,.aligning{display:flex;gap:6px}
+.aligning{display:flex;gap:6px}
 .bar button{width:52px}
 .aligning.upright svg{transform:rotate(90deg)}
 .typing .bar{padding-bottom:4px}
@@ -109,7 +109,7 @@ label[for=title]{display:block;margin-bottom:8px;font-weight:600}
   .panel-body{padding-left:20px;padding-right:20px}
 }
 @media(max-width:767px){.stage{--edge:16px}}
-@media(max-width:370px){.directions,.aligning{gap:2px}.bar{gap:14px}.bar button{width:44px}header{padding-inline:6px;gap:0}header button{padding:0 6px}}
+@media(max-width:370px){.aligning{gap:2px}.bar{gap:14px}.bar button{width:44px}header{padding-inline:6px;gap:0}header button{padding:0 6px}}
 @media(max-height:500px) and (orientation:landscape){
   #export-dialog{width:min(680px,calc(100% - 24px))}#export-dialog .panel-body{flex-direction:row;gap:22px;padding:14px 22px}.export-actions{align-self:center;width:260px}
   header{height:52px}}

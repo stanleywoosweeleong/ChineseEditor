@@ -56,7 +56,7 @@ $('#app').innerHTML = `
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
-  <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><div class="directions" role="group" aria-label="書寫方向">${[['vertical','直書'],['horizontal','橫書']].map(([id,name]) => `<button class="icon" data-direction="${id}" aria-label="${name}" title="${name}">${icons[id]}</button>`).join('')}</div></div>
+  <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><button id="direction" class="icon"></button></div>
 </main>
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
 ${panel('settings', '設定', `
@@ -242,7 +242,7 @@ addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dr
 
 // Settings
 const spacingKey = () => state.orientation === 'vertical' ? 'verticalSpacing' : 'horizontalSpacing';
-const options = [['direction', 'orientation'], ['size', 'size'], ['paper', 'paper'], ['ink', 'ink']];
+const options = [['size', 'size'], ['paper', 'paper'], ['ink', 'ink']];
 for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => { b.onclick = () => { state[key] = b.dataset[attribute]; save(); }; });
 for (const key of ['fontSize', 'spacing']) $('#' + key).oninput = e => { state[key] = Number(e.target.value); save(); };
 $('#title').oninput = e => { state.title = e.target.value; save(); listPages(); };
@@ -274,7 +274,21 @@ function showAlign() {
 }
 // The bar leaves the caret, and the phone's keyboard, where they are.
 $('.bar').addEventListener('mousedown', e => e.preventDefault());
-$('.directions').addEventListener('click', () => { if (!editor.touch()) editor.focus(); editor.reveal(); });
+$('#direction').onclick = () => {
+  state.orientation = state.orientation === 'vertical' ? 'horizontal' : 'vertical';
+  save();
+  if (!editor.touch()) editor.focus();
+  editor.reveal();
+};
+// One button: it shows the direction in use, and a tap changes to the other.
+function showDirection() {
+  const button = $('#direction'), now = state.orientation === 'vertical' ? 'vertical' : 'horizontal';
+  if (button.dataset.now === now) return;
+  button.dataset.now = now;
+  button.innerHTML = icons[now];
+  button.title = now === 'vertical' ? '直書，按一下改為橫書' : '橫書，按一下改為直書';
+  button.setAttribute('aria-label', button.title);
+}
 document.querySelectorAll('[data-align]').forEach(b => {
   b.onclick = () => { state.aligns = setAligns(state.aligns, ...editor.paragraphs(), b.dataset.align); save(); editor.focus(); };
 });
@@ -282,6 +296,7 @@ document.querySelectorAll('[data-align]').forEach(b => {
 function update() {
   for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attribute] === state[key])));
   $('#pages-button').textContent = `頁面 ${pages.list().length}`;
+  showDirection();
   const tracking = Number(state[spacingKey()]);
   $('#characterSpacing').value = tracking;
   $('#characterSpacing-value').textContent = `${tracking > 0 ? '+' : ''}${tracking.toFixed(2)}`;

@@ -13,7 +13,7 @@ async function recordDrawing(page) {
 async function tracking(page,value){await page.locator('#characterSpacing').fill(String(value));await page.locator('#characterSpacing').dispatchEvent('input');}
 test('custom font natural shaping and adjusted spacing match preview and PNG',async({page})=>{
  await recordDrawing(page);await page.goto('./');await page.locator('#text').fill('AVATAR café');await page.locator('#settings').click();
- await page.locator('[data-direction=horizontal]').dispatchEvent('click');
+ await page.locator('#direction:not([data-now=horizontal])').dispatchEvent('click');
  const dir='node_modules/@fontsource/noto-serif-sc/files/';const font=fs.readdirSync(dir).find(f=>f.includes('-latin-400-normal.woff2'));
  await page.locator('#font-file').setInputFiles(dir+font);await expect(page.locator('#text')).toHaveCSS('font-family',/custom-/);
  await expect(page.locator('#characterSpacing')).toHaveValue('0');
@@ -33,7 +33,7 @@ test('vertical tracking is independent of column spacing and horizontal tracking
  await expect.poll(()=>page.evaluate(()=>{const calls=window.inkCalls.filter(c=>c.preview);const i=calls.findLastIndex(c=>c.text==='天');return i>=0&&calls[i+1]?.text==='地'?calls[i+1].y-calls[i].y:0;})).toBeCloseTo(41.6,5);
  const columnBefore=await page.evaluate(()=>{const calls=window.inkCalls.filter(c=>c.preview);return calls.findLast(c=>c.text==='天').x-calls.findLast(c=>c.text==='山').x;});
  expect(columnBefore).toBeCloseTo(57.6,5);
- await page.locator('[data-direction=horizontal]').dispatchEvent('click');await expect(page.locator('#characterSpacing')).toHaveValue('0');await tracking(page,0.1);await page.locator('[data-direction=vertical]').dispatchEvent('click');await expect(page.locator('#characterSpacing')).toHaveValue('0.3');
+ await page.locator('#direction:not([data-now=horizontal])').dispatchEvent('click');await expect(page.locator('#characterSpacing')).toHaveValue('0');await tracking(page,0.1);await page.locator('#direction:not([data-now=vertical])').dispatchEvent('click');await expect(page.locator('#characterSpacing')).toHaveValue('0.3');
  await page.locator('#close-settings').click();await page.reload();await page.locator('#settings').click();await expect(page.locator('#characterSpacing')).toHaveValue('0.3');
  await page.locator('#reset-tracking').click();await expect(page.locator('#characterSpacing')).toHaveValue('0');
 });
