@@ -21,6 +21,21 @@ test('native file sharing passes the generated PNG',async({page})=>{
  await page.addInitScript(()=>{Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});Object.defineProperty(navigator,'share',{value:async(data)=>{window.shared={name:data.files[0].name,type:data.files[0].type,size:data.files[0].size};},configurable:true});});
  await page.goto('./');await page.locator('#export').click();await expect(page.locator('#share')).toBeEnabled();await expect(page.locator('#copy-picture')).toBeHidden();await page.locator('#share').click();const shared=await page.evaluate(()=>window.shared);expect(shared.type).toBe('image/png');expect(shared.size).toBeGreaterThan(1000);await expect(page.locator('#export-status')).toBeEmpty();
 });
+for (const [name, agent, platform, touch, one] of [['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', 'iPhone', 5, true], ['iPad', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 5, true], ['Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 0, false], ['Android', 'Mozilla/5.0 (Linux; Android 16)', 'Linux armv81', 5, false]]) test(`${name}: ${one ? 'one button saves and shares' : 'the picture can be downloaded and shared'}`, async ({ page }) => {
+  await page.addInitScript(values => {
+    for (const [key, value] of Object.entries(values)) Object.defineProperty(navigator, key, { value, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: async data => { window.shared = Object.keys(data); }, configurable: true });
+  }, { userAgent: agent, platform, maxTouchPoints: touch });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('./');
+  await page.locator('#export').click();
+  await expect(page.locator('#share')).toBeEnabled();
+  await expect(page.locator('#share')).toHaveText(one ? '儲存或分享圖片' : '用 WhatsApp 或其他軟件分享');
+  await expect(page.locator('#download')).toBeVisible({ visible: !one });
+  await page.locator('#share').click();
+  expect(await page.evaluate(() => window.shared)).toEqual(one ? ['files'] : ['files', 'title']);
+});
 test('a computer browser without a share window: the picture is copied, then pasted',async({page})=>{
  await page.addInitScript(()=>{window.copied=[];Object.defineProperty(navigator,'clipboard',{value:{write:async items=>{if(window.refuse)throw new Error('no');window.copied.push(...items[0].types);}},configurable:true});});
  await page.goto('./');await page.locator('#export').click();await expect(page.locator('#copy-picture')).toBeEnabled();

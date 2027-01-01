@@ -628,7 +628,8 @@ $('#export').onclick = async () => {
     canvas.width = canvas.height = 0;
     if (run !== making) return;
     if (!blob) throw new Error('圖片製作失敗，請再試一次。');
-    prepared = new File([blob], (state.title.replace(/[^\p{L}\p{N}\s_-]/gu, '').trim() || '墨') + '.png', {type:'image/png'});
+    // Named as the page reads, so in Traditional with a master font.
+    prepared = new File([blob], (drawnText(state.title, []).replace(/[^\p{L}\p{N}\s_-]/gu, '').trim() || '墨') + '.png', {type:'image/png'});
     previewFile(prepared);
     $('#export-details').textContent = `${paperName()} · ${pixels} 像素`;
     $('#export-status').textContent = '';
@@ -651,12 +652,17 @@ const canShare = file => { try { return !!navigator.canShare?.({ files: [file] }
 // Only a computer browser without one gets the copy button, in its place.
 const sharing = canShare(new File(['x'], 'x.png', { type: 'image/png' }));
 $('#share').hidden = !sharing;
+// There a download leaves the app for a page with the file on it, while the share window has 儲存影像,
+// so one button does both. An iPad says it is a Mac, but a Mac has no touch screen.
+const oneButton = sharing && (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+if (oneButton) { $('#download').hidden = true; $('#share').innerHTML = `${icons.whatsapp}儲存或分享圖片`; }
 $('#copy-picture').hidden = sharing || editor.touch();
 $('#share').onclick = async () => {
   if (!prepared) return;
   tellExport();
-  try { await navigator.share({ files: [prepared], title: state.title }); }
-  catch (e) { if (e.name !== 'AbortError') tellExport('無法開啟分享視窗，請先下載圖片，再附加到對話。'); }
+  // On iPhone the picture goes alone: a title beside it could count as a second thing to save.
+  try { await navigator.share(oneButton ? { files: [prepared] } : { files: [prepared], title: state.title }); }
+  catch (e) { if (e.name !== 'AbortError') tellExport(oneButton ? '無法開啟分享視窗，請長按上面的圖片儲存。' : '無法開啟分享視窗，請先下載圖片，再附加到對話。'); }
 };
 // No link can carry a picture into WhatsApp, so it is copied and pasted into the chat. WhatsApp
 // opens from a link that is clicked: browsers may block an app that opens by itself.
