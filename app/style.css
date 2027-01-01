@@ -43,6 +43,7 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 .whole-screen body,.whole-screen main,.whole-screen .bar{background:var(--paper)}
 .whole-screen header,.whole-screen .bar{border-color:#29372b1f}
 .whole-screen .stage{display:block;position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;overflow:clip}
+.whole-screen .workspace{scrollbar-width:none}.whole-screen .workspace::-webkit-scrollbar{display:none}
 .whole-screen .sheet{position:absolute;margin:0;box-shadow:none}
 .whole-screen #page{right:auto}
 

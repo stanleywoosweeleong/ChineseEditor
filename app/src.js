@@ -329,6 +329,9 @@ $('.bar').addEventListener('mousedown', e => e.preventDefault());
 $('#direction').onclick = () => {
   state.orientation = state.orientation === 'vertical' ? 'horizontal' : 'vertical';
   save();
+  // From the first line or column on; the caret is then brought into view.
+  const area = $('.workspace');
+  area.scrollTop = 0; area.scrollLeft = state.orientation === 'vertical' ? area.scrollWidth : 0;
   if (!editor.touch()) editor.focus();
   editor.reveal();
 };
