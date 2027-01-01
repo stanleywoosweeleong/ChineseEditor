@@ -94,6 +94,7 @@ label[for=title]{display:block;margin-bottom:8px;font-weight:600}
   #export{padding:0}#export span{display:none}
   .panel{inset:auto 0 0 0;width:100%;height:auto;max-height:58dvh;border-width:1px 0 0;border-radius:14px 14px 0 0}
   #pages-dialog{max-height:80dvh}
+  .styling .sheet{margin-top:0}
   .panel-heading{height:54px;padding-left:20px}
   .panel-body{padding-left:20px;padding-right:20px}
 }

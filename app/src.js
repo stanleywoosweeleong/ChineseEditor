@@ -365,7 +365,8 @@ async function render() {
   ready = true;
   paint();
 }
-new ResizeObserver(paint).observe($('.workspace'));
+// The keyboard opening is a resize too: the line being written must stay above it.
+new ResizeObserver(() => { paint(); editor.reveal(); }).observe($('.workspace'));
 
 // Export
 $('#export').onclick = async () => {
