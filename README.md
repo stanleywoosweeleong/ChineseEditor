@@ -24,7 +24,7 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 - Each paragraph is aligned left, center or right (top, middle or bottom in vertical writing) with the three buttons under the paper.
 - The screen and the export use the same layout, so line breaks always match. Exports are blocked when text exceeds the single page; the part that does not fit shows in red beside the paper.
 - 匯出 shows the finished PNG itself before it is downloaded or shared; the window keeps its size while the picture is made.
-- Web Share API sends the PNG through the device share sheet. Choose WhatsApp where installed and available. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
+- On a phone one button sends the PNG through the share sheet, where WhatsApp is one of the choices. No link can carry a picture into WhatsApp, so on a computer the WhatsApp button copies the PNG and opens the WhatsApp app (or WhatsApp Web) to paste it into a chat; 分享圖片 opens the system share menu where the browser has one. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
 - 分享軟件 at the end of 設定 unfolds the share box for the app itself: QR code, Woo Brothers link, address, WhatsApp, copy and the system share menu. A shared link shows a preview picture in WhatsApp.
 - One view, multiple saved pages, and autosave. No server database or analytics.
 
