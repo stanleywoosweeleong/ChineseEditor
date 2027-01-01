@@ -31,7 +31,6 @@ const icons = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   save: svg('<path d="M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 16v4h15v-4"/>'),
-  share: svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/>'),
   // The arrow is the first line of writing; the others follow it.
   vertical: svg('<path d="M18.5 4v16M15.5 17l3 3 3-3M10.5 4v16M4 4v16"/>'),
   horizontal: svg('<path d="M4 5.5h16M17 2.5l3 3-3 3M4 13.5h16M4 20h16"/>'),
@@ -49,7 +48,6 @@ $('#app').innerHTML = `
   <button id="pages-button" aria-haspopup="dialog"></button>
   <button id="reset" class="icon" aria-label="新增一頁" title="新增一頁">${icons.plus}</button>
   <span class="gap"></span>
-  <button id="share-app" class="icon" aria-label="分享軟件" title="分享軟件" aria-haspopup="dialog">${icons.share}</button>
   <button id="settings" class="icon" aria-label="設定" title="設定" aria-haspopup="dialog">${icons.settings}</button>
   <button id="export" class="primary" aria-label="匯出與分享" title="匯出與分享">${icons.save}<span>匯出</span></button>
 </header>
@@ -95,9 +93,7 @@ document.querySelectorAll('dialog').forEach(dialog => {
   dialog.addEventListener('click', e => { if (pressed && outside(e)) dialog.close(); });
 });
 const pagesDialog = setupPanel('pages', $('#pages-button'), { open: listPages });
-setupPanel('settings', $('#settings'), { styling: true, open: openFonts });
-// The share box passes on the app itself; 匯出 passes on the page that was written.
-setupPanel('share-app', $('#share-app'), { open: () => { $('#share-more').hidden = !navigator.share; } });
+setupPanel('settings', $('#settings'), { styling: true, open: () => { $('#share-app').open = false; openFonts(); } });
 $('#share-copy').onclick = async () => {
   const address = $('#share-url').textContent;
   let copied = true;
@@ -113,6 +109,11 @@ $('#share-more').onclick = () => {
   navigator.share({ title: document.title, text, url: $('#share-url').textContent }).catch(() => {});
 };
 const fontsSaved = initializeOffline($('#settings-dialog .panel-body'), () => !importing && save());
+// The share box, last in 設定, passes on the app itself; 匯出 passes on the page that was written.
+$('#settings-dialog .panel-body').append($('#share-section'));
+$('#share-section').hidden = false;
+$('#share-more').hidden = !navigator.share;
+$('#share-app').ontoggle = e => { if (e.target.open) e.target.scrollIntoView({ block: 'start' }); };
 
 function notify(message) {
   const toast = $('#toast');
