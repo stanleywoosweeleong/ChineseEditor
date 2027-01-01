@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test';
+// Writing happens on the paper itself: the caret, selection and alignment follow what is drawn.
+const caret = page => page.locator('#caret').boundingBox();
+const selection = page => page.locator('#text').evaluate(t => [t.selectionStart, t.selectionEnd]);
+
+test('typing starts at once, and the caret moves down a vertical column', async ({ page }) => {
+ await page.goto('./'); await page.locator('#reset').click(); await expect(page.locator('#text')).toBeFocused();
+ const start = await caret(page); await page.keyboard.type('山水'); const end = await caret(page);
+ expect(end.y).toBeGreaterThan(start.y); expect(Math.abs(end.x - start.x)).toBeLessThan(1);
+ await page.keyboard.press('Enter'); expect((await caret(page)).x).toBeLessThan(start.x);
+ await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowUp'); expect((await selection(page))[1]).toBeLessThan(3);
+});
+test('a click places the caret and a drag selects', async ({ page }) => {
+ await page.goto('./'); await page.locator('#text').fill('天地玄黃宇宙洪荒'); await page.keyboard.press('Home'); const top = await caret(page);
+ await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); const third = await caret(page), x = top.x + top.width / 2;
+ await page.mouse.click(x, top.y + 1); expect(await selection(page)).toEqual([0, 0]);
+ await page.mouse.move(x, top.y + 1); await page.mouse.down(); await page.mouse.move(x, third.y + 2); await page.mouse.up();
+ expect(await selection(page)).toEqual([0, 2]); await expect(page.locator('#marks .selected')).toHaveCount(1);
+});
+test('alignment belongs to the paragraph, is kept, and leaves older pages as they were', async ({ page }) => {
+ await page.goto('./'); await expect(page.locator('[data-align=start]')).toHaveAttribute('aria-pressed', 'true');
+ await page.locator('#text').fill('題目\n內文第一行'); await page.keyboard.press('Control+Home'); await page.locator('[data-align=center]').click();
+ await expect(page.locator('[data-align=center]')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('#text')).toBeFocused();
+ const aligns = () => page.evaluate(() => JSON.parse(localStorage.getItem('inkstone-pages-v1')).pages[0].data.aligns);
+ expect(await aligns()).toEqual(['center']); await page.reload(); await page.keyboard.type('。'); expect(await aligns()).toEqual(['center']);
+});

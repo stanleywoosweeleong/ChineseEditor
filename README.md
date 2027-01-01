@@ -15,15 +15,16 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 
 - Vertical columns advance right to left; horizontal writing advances left to right.
 - Noto Serif and Noto Sans Chinese fonts bundled locally through Fontsource.
-- 字型 in the header opens the font panel: 加入字型 takes TTF, OTF, WOFF and WOFF2 files (several at once, up to 40 MB each), and on a computer font files can also be dropped anywhere on the window. ZIP archives must be unpacked first. Fonts are listed by their own Chinese name where the file has one (WOFF2 keeps its file name), and the same font added twice is kept once.
+- Fonts come first in 設定: 加入字型 takes TTF, OTF, WOFF and WOFF2 files (several at once, up to 40 MB each), and on a computer font files can also be dropped anywhere on the window. ZIP archives must be unpacked first. Fonts are listed by their own Chinese name where the file has one (WOFF2 keeps its file name), and the same font added twice is kept once.
 - Six calligraphy fonts are built in (顏真卿, 歐陽詢, 柳公權, 趙孟頫, 王羲之, 蘇軾), version 2.9 from the Chinesemasterfonts repository, 24.6 MB in all. See "Built-in master fonts".
-- The writing area uses the chosen font and ink. Characters that an imported font lacks come from the bundled Noto Serif on every device.
+- Writing happens straight on the paper, in the chosen font and ink. Characters that an imported font lacks come from the bundled Noto Serif on every device.
 - Imported font bytes remain in IndexedDB across browser sessions. Draft and settings use localStorage. Storage is per browser and origin; clearing site data removes it. The app requests persistent storage, but the browser decides whether to grant it.
 - 生宣 / 熟宣 inspired procedural textures; four ink colors.
 - A4 (2480 × 3508) and Letter (2550 × 3300) PNGs suitable for printing at 300 ppi. Select the corresponding paper dimensions when printing; browser-generated PNG metadata does not enforce print sizing.
-- Preview and export use the same canvas renderer. Exports are blocked when text exceeds the single page.
+- Each paragraph is aligned left, center or right (top, middle or bottom in vertical writing) with the three buttons under the paper.
+- The screen and the export use the same layout, so line breaks always match. Exports are blocked when text exceeds the single page; the part that does not fit shows in red beside the paper.
 - Web Share API sends the PNG through the device share sheet. Choose WhatsApp where installed and available. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
-- Full-viewport writing, a separate preview, multiple saved pages, and autosave. No server database or analytics.
+- One view, multiple saved pages, and autosave. No server database or analytics.
 
 ## Limits
 
@@ -39,13 +40,19 @@ The editable source is in `app/`. Run `npm run publish:prepare` and commit the u
 
 ## Layout
 
-One header row holds everything: 頁面 and ＋ on the left; 預覽, 字型, settings and export on the right. Writing fills the window, with a readable line length on wide screens. The font and settings panels show the paper while they are open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside, and focus returns to the button that opened them. Messages about a full page or failed saving appear under the header only when needed.
+One header row holds 頁面 and ＋ on the left, 設定 and 匯出 on the right. Below it is the paper, and under the paper the three alignment buttons. 設定 shows the paper while it is open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside. On a computer the caret then returns to the writing; on a phone the keyboard stays away.
+
+The whole page is shown. On a phone it is enlarged while writing and follows the caret above the keyboard; a tap beside the paper, or the keyboard's own button, shows the whole page again.
+
+### Writing on the paper
+
+`app/text-layout.js` lays the page out once: lines, positions, overflow. The canvas, the caret, the selection and the exported PNG all follow that layout. `app/editor.js` places an invisible textarea over the paper; it takes typing, input methods, clipboard and undo, and lies over the drawn text so that input-method windows and a phone's selection handles appear in the right place. Arrow keys, Home and End follow the writing direction. A textarea has one alignment for all its text, so it takes that of the paragraph being written. `app/align.js` keeps each paragraph's alignment in place while text is edited; it is saved as `aligns` with the page, and pages without it are aligned as before. Messages about a full page or failed saving appear under the header only when needed.
 
 Controls are at least 44 px tall and text is 17 px or larger. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, fonts, drafts and export dimensions.
 
 ## Built-in master fonts
 
-`app/public/masters/` holds the complete WOFF2 files and `app/master-list.js` lists them with their sizes, hashes and a tiny sample of each name for the font panel. They are not part of the service worker's release cache. Once the app is ready offline, `app/masters.js` saves them one at a time in their own cache (`inkstone-master-fonts-v1`), so opening, writing and later updates never wait for them. Interrupted downloads continue on reconnection or the next launch, devices that ask to save data fetch a font only when it is chosen, and Settings shows the real state. Until a chosen font arrives, the page shows in Noto Serif and says so; export waits for the right font.
+`app/public/masters/` holds the complete WOFF2 files and `app/master-list.js` lists them with their sizes, hashes and a tiny sample of each name for the font list. They are not part of the service worker's release cache. Once the app is ready offline, `app/masters.js` saves them one at a time in their own cache (`inkstone-master-fonts-v1`), so opening, writing and later updates never wait for them. Interrupted downloads continue on reconnection or the next launch, devices that ask to save data fetch a font only when it is chosen, and Settings shows the real state. Until a chosen font arrives, the page shows in Noto Serif and says so; export waits for the right font.
 
 A copy someone added by hand that is byte-for-byte the same gives way to the built-in font once that one is saved; pages keep their font id and `inkstone-font-aliases` points it to the built-in font. Other versions stay, marked 自行加入. To update the fonts, replace the files and the list together. The sources and credits are in `licenses/six-master-fonts/`.
 
@@ -53,7 +60,7 @@ A copy someone added by hand that is byte-for-byte the same gives way to the bui
 
 Settings includes a character-spacing adjustment from −0.10 to +1.00 em, with a reset to zero. Horizontal and vertical values are saved separately, independent of line/column spacing. Horizontal text is shaped as complete lines with the selected font; zero preserves its natural kerning. Current browsers apply additional spacing with Canvas letterSpacing, and wrapping measures the same font and spacing used for drawing. Older browsers without Canvas letterSpacing use measured grapheme positions when spacing is nonzero; zero still uses whole shaped lines.
 
-Vertical Chinese uses upright em cells because Canvas does not expose OpenType vertical advances. For imported fonts, which often have no vertical punctuation, brackets, dashes and ellipses are the font's own marks turned a quarter, and low-left commas and stops move to the upper right. Zero means one em between character centers; this is not native vertical-metric kerning. Existing drafts migrate to +0.28 em vertically to preserve the previous 1.28-em rhythm. New drafts start at zero. Fonts with unusual ink overhangs or missing characters can still require adjustment. Preview and export share the same layout function and wait for the font to load.
+Vertical Chinese uses upright em cells because Canvas does not expose OpenType vertical advances. For imported fonts, which often have no vertical punctuation, brackets, dashes and ellipses are the font's own marks turned a quarter, and low-left commas and stops move to the upper right. Zero means one em between character centers; this is not native vertical-metric kerning. Existing drafts migrate to +0.28 em vertically to preserve the previous 1.28-em rhythm. New drafts start at zero. Fonts with unusual ink overhangs or missing characters can still require adjustment. The screen and the export share the same layout and wait for the font to load.
 
 
 ## Installable app and offline mode
@@ -74,4 +81,4 @@ UI labels use dark colors and medium/semibold system fonts, and representative l
 
 ## Saved pages
 
-頁面 in the header opens the saved-page list. ＋ (新增一頁) first saves the current page and then creates a blank one; it never clears an existing page. Each page stores its title, text and typography/paper settings in `inkstone-pages-v1`. The legacy single draft migrates into the first page, while the old `inkstone-draft` snapshot remains for compatibility. Deletion requires confirmation and at least one page remains. Storage failures block page creation/switching and automatic reload so unsaved text remains on screen. Pages are local to this browser; clearing site data removes them. Multiple saved pages are separate works, not automatic pagination of a long work.
+頁面 in the header opens the saved-page list. ＋ (新增一頁) first saves the current page and then creates a blank one; it never clears an existing page. The title of the open page is edited at the top of this panel and names the exported file. Each page stores its title, text, alignment and typography/paper settings in `inkstone-pages-v1`. The legacy single draft migrates into the first page, while the old `inkstone-draft` snapshot remains for compatibility. Deletion requires confirmation and at least one page remains. Storage failures block page creation/switching and automatic reload so unsaved text remains on screen. Pages are local to this browser; clearing site data removes them. Multiple saved pages are separate works, not automatic pagination of a long work.

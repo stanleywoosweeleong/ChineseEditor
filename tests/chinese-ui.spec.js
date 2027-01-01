@@ -13,11 +13,11 @@ test('Traditional Chinese screens and accessible contrast on mobile',async({page
  }
  await page.screenshot({path:'test-results/screens/chinese-mobile.png',fullPage:true});
  await page.locator('#settings').click();await noEnglish();await page.screenshot({path:'test-results/screens/chinese-settings.png'});
- await page.locator('#close-settings').click();await page.locator('#view-toggle').click();await noEnglish();
+ await page.locator('#close-settings').click();await noEnglish();
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await noEnglish();
 });
 test('legacy default title translates without changing custom writing or titles',async({page})=>{
  await page.addInitScript(()=>{if(!localStorage.getItem('inkstone-draft'))localStorage.setItem('inkstone-draft',JSON.stringify({title:'A quiet afternoon',text:'My own writing 我的文字'}));});
  await page.goto('./');await expect(page.locator('#title')).toHaveValue('靜好的午後');await expect(page.locator('#text')).toHaveValue('My own writing 我的文字');
- await page.locator('#title').fill('My custom title');await page.reload();await expect(page.locator('#title')).toHaveValue('My custom title');
+ await page.locator('#pages-button').click();await page.locator('#title').fill('My custom title');await page.reload();await expect(page.locator('#title')).toHaveValue('My custom title');
 });

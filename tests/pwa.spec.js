@@ -14,7 +14,7 @@ test('offline app, Chinese fonts, imported fonts and export survive reload witho
  const dir='node_modules/@fontsource/noto-serif-sc/files/';const font=fs.readdirSync(dir).find(f=>f.includes('-latin-400-normal.woff2'));await page.locator('#font-file').setInputFiles(dir+font);await expect(page.locator('#text')).toHaveCSS('font-family',/custom-/);const selected=await page.locator('#text').evaluate(el=>el.style.fontFamily);
  await expect(page.locator('#offline-status')).toContainText('可離線使用');
  await context.setOffline(true);await page.reload();await expect(page.locator('#text')).toHaveValue('離線書寫\n清風徐來');await expect.poll(()=>page.locator('#text').evaluate(el=>el.style.fontFamily)).toBe(selected);
- await page.locator('#fonts-button').click();await page.locator('[data-font="Noto Sans SC"]').click();await page.locator('#close-fonts').click();await page.locator('#text').fill('離線新增漢字：龍鳳山河');
+ await page.locator('#settings').click();await page.locator('[data-font="Noto Sans SC"]').click();await page.locator('#close-settings').click();await page.locator('#text').fill('離線新增漢字：龍鳳山河');
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2480 × 3508');
  expect(await page.evaluate(async()=>await (await caches.match('/ChineseBible/test')).text())).toBe('other app');
  const assets=await page.evaluate(async()=>{const names=await caches.keys();const own=names.find(n=>n.startsWith('inkstone-chinese-editor-v1-'));return (await (await caches.open(own)).keys()).map(r=>new URL(r.url).pathname);});

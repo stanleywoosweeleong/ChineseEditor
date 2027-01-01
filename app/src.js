@@ -5,10 +5,12 @@ import { createFonts, FALLBACK } from './fonts.js';
 import { masters } from './masters.js';
 import { openPages } from './pages.js';
 import { initializeOffline } from './pwa.js';
-import { paintText, fontStack, VERTICAL_FORMS } from './text-layout.js';
+import { carryAligns, setAligns } from './align.js';
+import { createEditor } from './editor.js';
+import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
 
 const $ = s => document.querySelector(s);
-const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'靜好的午後',orientation:'vertical',paper:'raw',size:'A4',font:FALLBACK,fontSize:32,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32'};
+const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'靜好的午後',orientation:'vertical',paper:'raw',size:'A4',font:FALLBACK,fontSize:32,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32',aligns:[]};
 let state = {...defaults};
 try {
   const saved = JSON.parse(localStorage.getItem('inkstone-draft') || '{}');
@@ -18,7 +20,8 @@ try {
 if (state.title === 'A quiet afternoon') state.title = '靜好的午後';
 if (state.title === 'Untitled page') state.title = '未命名作品';
 const pages = openPages(state);
-state = {...defaults, ...pages.current()};
+const opened = page => ({...defaults, ...page, text: page.text.replace(/\r\n?/g, '\n'), aligns: Array.isArray(page.aligns) ? page.aligns : []});
+state = opened(pages.current());
 
 const fonts = createFonts();
 const chinese = error => /[\u3400-\u9fff]/.test(error?.message || '') ? error.message : '';
@@ -28,6 +31,9 @@ const icons = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4M7 11H5v9.5h14V11h-2"/>'),
+  start: svg('<path d="M4 6h16M4 12h10M4 18h13"/>'),
+  center: svg('<path d="M4 6h16M7 12h10M5.5 18h13"/>'),
+  end: svg('<path d="M4 6h16M10 12h10M7 18h13"/>'),
   settings: svg('<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/>'),
 };
 const panel = (id, title, body) => `<dialog id="${id}-dialog" class="panel" aria-labelledby="${id}-heading"><div class="panel-heading"><h2 id="${id}-heading">${title}</h2><button id="close-${id}" class="close" aria-label="關閉${title}">${icons.close}</button></div><div class="panel-body">${body}</div></dialog>`;
@@ -39,8 +45,6 @@ $('#app').innerHTML = `
   <button id="pages-button" aria-haspopup="dialog"></button>
   <button id="reset" class="icon" aria-label="新增一頁" title="新增一頁">${icons.plus}</button>
   <span class="gap"></span>
-  <button id="view-toggle" aria-label="顯示預覽">預覽</button>
-  <button id="fonts-button" aria-haspopup="dialog">字型</button>
   <button id="settings" class="icon" aria-label="設定" title="設定" aria-haspopup="dialog">${icons.settings}</button>
   <button id="export" class="primary" aria-label="匯出與分享" title="匯出與分享">${icons.share}<span>匯出</span></button>
 </header>
@@ -48,12 +52,12 @@ $('#app').innerHTML = `
 <p id="overflow" class="notice" role="status"></p>
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
-  <div class="writing"><input id="title" aria-label="作品名稱" maxlength="80" autocomplete="off"><textarea id="text" aria-label="書寫內容" spellcheck="false"></textarea></div>
-  <div class="workspace"><canvas id="page" role="img" aria-label="作品預覽"></canvas></div>
+  <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
+  <div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div>
 </main>
-${panel('pages', '頁面', '<div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
-${panel('fonts', '字型', `<button id="import" class="wide">${icons.plus} 加入字型</button><input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2" multiple hidden><div id="font-list"></div>`)}
+${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
 ${panel('settings', '設定', `
+  <section><h3>字型</h3><div id="font-list"></div><button id="import" class="wide">${icons.plus} 加入字型</button><input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2" multiple hidden></section>
   <section><h3>書寫方向</h3><div class="choices">${choice('direction','vertical','直書')}${choice('direction','horizontal','橫書')}</div></section>
   <section>${slider('fontSize','字級',18,64,1)}${slider('characterSpacing','字距',-0.1,1,0.01)}<button id="reset-tracking" class="text-button">字距歸零</button>${slider('spacing','行距',1.2,2.8,0.1)}</section>
   <section><h3>墨色</h3><div class="choices">${[['#303a32','松煙綠'],['#202020','濃墨黑'],['#666957','苔蘚綠'],['#80433a','硃砂紅']].map(([c,n]) => `<button class="ink" data-ink="${c}" style="--ink:${c}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div></section>
@@ -61,6 +65,9 @@ ${panel('settings', '設定', `
 <dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><p id="export-details"></p><button id="download" class="primary wide">下載圖片</button><button id="share" class="wide">分享圖片</button><p id="export-status" role="status"></p></div></dialog>
 <div id="drop" aria-hidden="true">放開以加入字型</div>
 <div id="toast" role="status"></div>`;
+
+// Back to the writing on a computer; on a phone that would bring up the keyboard.
+const leave = button => editor.touch() ? button.focus() : editor.focus();
 
 // Panels: one way to open and close; the paper stays in view while styling.
 function setupPanel(id, button, { styling = false, open } = {}) {
@@ -73,7 +80,7 @@ function setupPanel(id, button, { styling = false, open } = {}) {
   };
   button.setAttribute('aria-expanded', 'false');
   $(`#close-${id}`).onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { document.body.classList.remove('styling'); button.setAttribute('aria-expanded', 'false'); button.focus(); });
+  dialog.addEventListener('close', () => { document.body.classList.remove('styling'); button.setAttribute('aria-expanded', 'false'); leave(button); });
   return dialog;
 }
 document.querySelectorAll('dialog').forEach(dialog => {
@@ -84,18 +91,8 @@ document.querySelectorAll('dialog').forEach(dialog => {
   dialog.addEventListener('click', e => { if (pressed && outside(e)) dialog.close(); });
 });
 const pagesDialog = setupPanel('pages', $('#pages-button'), { open: listPages });
-setupPanel('fonts', $('#fonts-button'), { styling: true, open: openFonts });
-setupPanel('settings', $('#settings'), { styling: true });
+setupPanel('settings', $('#settings'), { styling: true, open: openFonts });
 initializeOffline($('#settings-dialog .panel-body'), () => !importing && save());
-
-function setView(view) {
-  const preview = view === 'preview';
-  document.body.dataset.view = view;
-  $('#view-toggle').textContent = preview ? '書寫' : '預覽';
-  $('#view-toggle').setAttribute('aria-label', preview ? '顯示書寫' : '顯示預覽');
-}
-$('#view-toggle').onclick = () => { document.activeElement?.blur(); setView(document.body.dataset.view === 'preview' ? 'write' : 'preview'); };
-setView('write');
 
 function notify(message) {
   const toast = $('#toast');
@@ -124,10 +121,10 @@ function showState() {
   for (const key of ['title', 'text', 'fontSize', 'spacing']) $('#' + key).value = state[key];
 }
 function loadPage() {
-  state = {...defaults, ...pages.current()};
+  state = opened(pages.current());
   prepared = null;
+  undone.clear();
   showState();
-  $('#text').scrollTop = 0;
   update();
   useFont();
 }
@@ -153,16 +150,15 @@ function listPages() {
 }
 $('#reset').onclick = () => {
   if (!save()) { pageError(); return; }
-  try { pages.create({...state, text:'', title:'未命名作品'}); loadPage(); setView('write'); $('#text').focus(); } catch { pageError(); }
+  try { pages.create({...state, text:'', title:'未命名作品', aligns:[]}); loadPage(); editor.focus(); } catch { pageError(); }
 };
 
 // Fonts
 let importing = false;
 const activeFont = () => { const id = fonts.resolve(state.font); return fonts.usable(id) ? id : FALLBACK; };
 function showFont() {
-  const text = $('#text'), id = fonts.resolve(state.font), chosen = fonts.has(id) ? id : FALLBACK;
-  text.style.fontFamily = fontStack(activeFont());
-  text.style.color = state.ink;
+  const id = fonts.resolve(state.font), chosen = fonts.has(id) ? id : FALLBACK;
+  $('#text').style.fontFamily = fontStack(activeFont());
   document.querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.font === chosen)));
 }
 // Writing never waits for a master font: the page shows in 思源宋體 until it arrives.
@@ -246,9 +242,39 @@ addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dr
 const spacingKey = () => state.orientation === 'vertical' ? 'verticalSpacing' : 'horizontalSpacing';
 const options = [['direction', 'orientation'], ['size', 'size'], ['paper', 'paper'], ['ink', 'ink']];
 for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => { b.onclick = () => { state[key] = b.dataset[attribute]; save(); }; });
-for (const key of ['title', 'text', 'fontSize', 'spacing']) $('#' + key).addEventListener('input', e => { state[key] = ['fontSize', 'spacing'].includes(key) ? Number(e.target.value) : e.target.value; save(); });
+for (const key of ['fontSize', 'spacing']) $('#' + key).oninput = e => { state[key] = Number(e.target.value); save(); };
+$('#title').oninput = e => { state.title = e.target.value; save(); listPages(); };
 $('#characterSpacing').oninput = e => { state[spacingKey()] = Number(e.target.value); save(); };
 $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
+
+// Writing
+const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint(); }, onMove: showAlign });
+// Undo brings paragraphs back; this brings their alignment back with them.
+const undone = new Map();
+$('#text').addEventListener('input', e => {
+  const before = state.text, text = e.target.value, kept = /^history/.test(e.inputType || '') && undone.get(text);
+  if (undone.size > 300) undone.clear();
+  undone.set(before, state.aligns);
+  state.aligns = kept && text.split('\n').length !== before.split('\n').length ? kept : carryAligns(state.aligns, before, text, e.target.selectionEnd);
+  state.text = text;
+  save();
+  editor.reveal();
+});
+function showAlign() {
+  const [from, to] = editor.paragraphs(), vertical = state.orientation === 'vertical';
+  const names = vertical ? { start: '靠上', center: '置中', end: '靠下' } : { start: '靠左', center: '置中', end: '靠右' };
+  $('.aligning').classList.toggle('upright', vertical);
+  document.querySelectorAll('[data-align]').forEach(b => {
+    const align = b.dataset.align;
+    b.setAttribute('aria-label', names[align]); b.title = names[align];
+    b.setAttribute('aria-pressed', String(Array.from({ length: to - from + 1 }, (_, n) => state.aligns[from + n] || 'start').every(a => a === align)));
+  });
+}
+document.querySelectorAll('[data-align]').forEach(b => {
+  // Keep the caret, and the phone's keyboard, where they are.
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.onclick = () => { state.aligns = setAligns(state.aligns, ...editor.paragraphs(), b.dataset.align); save(); editor.focus(); };
+});
 
 function update() {
   for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attribute] === state[key])));
@@ -261,14 +287,16 @@ function update() {
   $('#fontSize-value').textContent = state.fontSize;
   $('#spacing-value').textContent = Number(state.spacing).toFixed(1);
   showFont();
+  paint();
   clearTimeout(render.timer);
   render.timer = setTimeout(render, 100);
 }
 
 // Paper
-const PREVIEW_SCALE = 1.5;
-let renderToken = 0, overflow = false, texture = {};
+const TEXTURE_SCALE = 1.5, measuring = document.createElement('canvas').getContext('2d');
+let renderToken = 0, ready = false, zoomed = false, texture = {};
 const dimensions = () => state.size === 'A4' ? [210/25.4*96, 297/25.4*96] : [816, 1056];
+const layoutPage = () => layoutText(measuring, {...state, font: activeFont()}, ...dimensions());
 function random(seed) { return () => { seed = (seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
 function paintPaper(c, w, h) {
   const raw = state.paper === 'raw', rng = random(82);
@@ -280,23 +308,46 @@ function paintPaper(c, w, h) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(x+rng()*(raw ? 4 : 1), y+rng()*2); c.stroke();
   }
 }
-function sized(canvas, scale) {
-  const [w, h] = dimensions(), width = Math.round(w*scale), height = Math.round(h*scale);
-  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-  const c = canvas.getContext('2d');
-  c.setTransform(scale, 0, 0, scale, 0, 0);
-  return [c, w, h];
+function paperTexture() {
+  const key = `${state.size}-${state.paper}`, [w, h] = dimensions();
+  if (texture.key !== key) {
+    // The page redraws while typing, so its paper is painted once and reused.
+    texture = { key, canvas: document.createElement('canvas') };
+    texture.canvas.width = Math.round(w * TEXTURE_SCALE); texture.canvas.height = Math.round(h * TEXTURE_SCALE);
+    const c = texture.canvas.getContext('2d'); c.scale(TEXTURE_SCALE, TEXTURE_SCALE);
+    paintPaper(c, w, h);
+  }
+  return texture.canvas;
 }
-function draw(canvas, scale) {
-  const [c, w, h] = sized(canvas, scale);
-  if (scale === PREVIEW_SCALE) {
-    // The preview redraws while typing, so its paper texture is painted once and reused.
-    const key = `${state.size}-${state.paper}`;
-    if (texture.key !== key) { texture = { key, canvas: document.createElement('canvas') }; paintPaper(...sized(texture.canvas, scale)); }
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(texture.canvas, 0, 0); c.restore();
-  } else paintPaper(c, w, h);
-  overflow = paintText(c, {...state, font: activeFont()}, w, h);
-  return canvas;
+// The whole page shows, unless that would make the writing too small to read.
+// On a phone the page is enlarged while writing.
+function pageScale(w, h) {
+  const area = $('.workspace'), W = area.offsetWidth, H = area.offsetHeight, edge = matchMedia('(max-width:767px)').matches ? 16 : 24, size = state.fontSize;
+  const whole = Math.max(.1, Math.min((W - 2 * edge) / w, (H - 2 * edge) / h));
+  if (!editor.touch()) return Math.max(whole, Math.min((W - 2 * edge) / w, 14 / size));
+  if (!zoomed) return whole;
+  const comfortable = state.orientation === 'vertical' ? 22 / size : Math.min(22 / size, (W - 20) / (w - 2 * state.margin));
+  return Math.max(whole, 16 / size, comfortable);
+}
+function paint() {
+  if (!ready) return;
+  const [w, h] = dimensions(), scale = pageScale(w, h), layout = layoutPage(), extra = spill(layout), vertical = layout.vertical;
+  const width = w + (vertical ? extra : 0), height = h + (vertical ? 0 : extra), canvas = $('#page'), sheet = $('.sheet');
+  sheet.style.width = `${w * scale}px`; sheet.style.height = `${h * scale}px`;
+  // Writing past the end of the page shows beside or below it, where it can be shortened.
+  $('.stage').style.setProperty('--past-left', `${(width - w) * scale}px`); $('.stage').style.setProperty('--past-end', `${(height - h) * scale}px`);
+  const sharp = Math.min(Math.max(1.5, Math.ceil(scale * devicePixelRatio * 2) / 2), 3, Math.sqrt(12e6 / (width * height)));
+  const pixels = [Math.round(width * sharp), Math.round(height * sharp)];
+  if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels;
+  canvas.style.width = `${width * scale}px`; canvas.style.height = `${height * scale}px`;
+  const c = canvas.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.setTransform(sharp, 0, 0, sharp, (width - w) * sharp, 0);
+  c.drawImage(paperTexture(), 0, 0, w, h);
+  paintText(c, layout);
+  $('#overflow').textContent = layout.overflow ? `紙張已滿，超出 ${layout.overflow} 字。請縮小字級或減少文字。` : '';
+  editor.fit(layout, scale);
 }
 async function prepareFont(complete = false) {
   await fonts.ready;
@@ -311,11 +362,10 @@ async function render() {
   const token = ++renderToken;
   await prepareFont();
   if (token !== renderToken) return;
-  const [w, h] = dimensions();
-  $('#page').style.setProperty('--ratio', w / h);
-  draw($('#page'), PREVIEW_SCALE);
-  $('#overflow').textContent = overflow ? '紙張已滿，請縮小字級或減少文字。' : '';
+  ready = true;
+  paint();
 }
+new ResizeObserver(paint).observe($('.workspace'));
 
 // Export
 $('#export').onclick = async () => {
@@ -325,8 +375,13 @@ $('#export').onclick = async () => {
   $('#download').disabled = $('#share').disabled = true;
   try {
     await prepareFont(true);
-    const canvas = draw(document.createElement('canvas'), 300/96);
-    if (overflow) throw new Error('文字超出一頁，請縮小字級或減少文字後再匯出。');
+    const [w, h] = dimensions(), layout = layoutPage();
+    if (layout.overflow) throw new Error('文字超出一頁，請縮小字級或減少文字後再匯出。');
+    const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+    canvas.width = Math.round(w * 300/96); canvas.height = Math.round(h * 300/96);
+    c.scale(300/96, 300/96);
+    paintPaper(c, w, h);
+    paintText(c, layout);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('圖片製作失敗，請再試一次。');
     prepared = new File([blob], (state.title.replace(/[^\p{L}\p{N}\s_-]/gu, '').trim() || '墨') + '.png', {type:'image/png'});
@@ -336,6 +391,7 @@ $('#export').onclick = async () => {
   } catch (e) { $('#export-status').textContent = chinese(e) || '圖片製作失敗，請再試一次。'; }
 };
 $('#close-dialog').onclick = () => $('#export-dialog').close();
+$('#export-dialog').addEventListener('close', () => leave($('#export')));
 $('#download').onclick = () => {
   if (!prepared) return;
   const url = URL.createObjectURL(prepared), a = document.createElement('a');
@@ -351,12 +407,18 @@ $('#share').onclick = async () => {
   } catch (e) { $('#export-status').textContent = e.name === 'AbortError' ? '已取消分享，圖片仍可下載。' : '無法開啟分享選單，請下載圖片後手動分享。'; }
 };
 
-// Keep the writing area above the on-screen keyboard; pinch zoom must not shrink it.
-function fitEditor() { const v = window.visualViewport; document.documentElement.style.setProperty('--editor-height', `${v ? v.height*v.scale : innerHeight}px`); }
-window.visualViewport?.addEventListener('resize', fitEditor); addEventListener('resize', fitEditor); fitEditor();
+// Keep the paper above the on-screen keyboard; pinch zoom must not shrink it.
+function fitWindow() {
+  const v = window.visualViewport, root = document.documentElement.style;
+  root.setProperty('--editor-height', `${v ? v.height*v.scale : innerHeight}px`);
+  // iPhone slides the page up when the keyboard opens; follow it, so the header stays in view.
+  root.setProperty('--editor-top', `${v && v.scale < 1.01 ? v.offsetTop : 0}px`);
+}
+window.visualViewport?.addEventListener('resize', fitWindow); window.visualViewport?.addEventListener('scroll', fitWindow); addEventListener('resize', fitWindow); fitWindow();
 
 showState();
 update();
+if (!editor.touch()) editor.focus();
 fonts.ready.then(useFont);
 
 // Once the app itself is ready offline, save the master fonts in the background.

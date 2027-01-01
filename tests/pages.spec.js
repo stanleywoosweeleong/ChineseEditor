@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 test('multiple pages retain text and their own formatting after switching and reopening',async({page})=>{
- await page.goto('./');await page.locator('#title').fill('第一頁');await page.locator('#text').fill('第一頁的內容');
+ await page.goto('./');await page.locator('#pages-button').click();await page.locator('#title').fill('第一頁');await page.locator('#close-pages').click();await page.locator('#text').fill('第一頁的內容');
  await page.locator('#settings').click();await page.locator('[data-direction=horizontal]').click();await page.locator('[data-size=Letter]').click();await page.locator('#close-settings').click();
- await page.locator('#reset').click();await expect(page.locator('#text')).toHaveValue('');await page.locator('#title').fill('第二頁');await page.locator('#text').fill('第二頁的內容');
+ await page.locator('#reset').click();await expect(page.locator('#text')).toHaveValue('');await page.locator('#pages-button').click();await page.locator('#title').fill('第二頁');await page.locator('#close-pages').click();await page.locator('#text').fill('第二頁的內容');
  await page.locator('#settings').click();await page.locator('[data-direction=vertical]').click();await page.locator('[data-size=A4]').click();await page.locator('#close-settings').click();
  await page.locator('#pages-button').click();await expect(page.locator('.open-page')).toHaveCount(2);await page.locator('.open-page').filter({hasText:'第一頁'}).click();await expect(page.locator('#text')).toHaveValue('第一頁的內容');
  await page.locator('#settings').click();await expect(page.locator('[data-direction=horizontal]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-size=Letter]')).toHaveAttribute('aria-pressed','true');await page.locator('#close-settings').click();
@@ -16,7 +16,7 @@ test('legacy draft becomes a retained first page and storage errors never clear 
  await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='inkstone-pages-v1')throw new DOMException('Quota exceeded','QuotaExceededError');return original.call(this,key,value);};});
  await page.locator('#text').fill('尚未儲存也不能遺失');await page.locator('#reset').click();await expect(page.locator('#text')).toHaveValue('尚未儲存也不能遺失');await expect(page.locator('#toast')).toContainText('無法儲存');
 });
-for(const width of [390,1440])test(`editor uses available screen at ${width}px`,async({page})=>{
- await page.setViewportSize({width,height:844});await page.goto('./');const box=await page.locator('#text').boundingBox();expect(box.width).toBeGreaterThan(width*.9);expect(box.height).toBeGreaterThan(600);
- await page.screenshot({path:`test-results/screens/full-editor-${width}.png`});await page.setViewportSize({width,height:420});const text=await page.locator('#text').boundingBox();expect(text.y+text.height).toBeLessThanOrEqual(420);expect(text.height).toBeGreaterThan(200);
+for(const width of [390,1440])test(`the whole page shows at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:844});await page.goto('./');await expect.poll(async()=>(await page.locator('.sheet').boundingBox()).height).toBeGreaterThan(480);const box=await page.locator('.sheet').boundingBox(),area=await page.locator('.workspace').boundingBox();expect(box.y).toBeGreaterThanOrEqual(area.y);expect(box.y+box.height).toBeLessThanOrEqual(area.y+area.height);expect(box.width).toBeLessThanOrEqual(width);
+ await page.screenshot({path:`test-results/screens/full-editor-${width}.png`});await page.setViewportSize({width,height:420});await expect(page.locator('.aligning')).toBeInViewport({ratio:1});
 });
