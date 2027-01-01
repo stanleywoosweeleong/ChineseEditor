@@ -38,3 +38,20 @@ test('sizes reach from small print to one character that fills the paper', async
   await page.locator('#fontSize').press('Home');
   await expect(page.locator('#fontSize-value')).toHaveText('18');
 });
+test('粗細 thickens the writing without moving it, on the paper and in the picture', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#text').fill('愛龍靈');
+  await page.locator('#settings').click();
+  const dark = () => page.locator('#page').evaluate(canvas => {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 120) count++;
+    return count;
+  });
+  await expect(page.locator('#weight-value')).toHaveText('0');
+  const caret = await page.locator('#text').boundingBox(), before = await dark();
+  await page.locator('#weight').press('End');
+  await expect(page.locator('#weight-value')).toHaveText('10');
+  await expect.poll(dark).toBeGreaterThan(before * 1.2);
+  expect(await page.locator('#text').boundingBox()).toEqual(caret);
+});

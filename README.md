@@ -66,6 +66,10 @@ The six fonts hold Traditional characters, so with them Simplified writing is sh
 
 A copy someone added by hand that is byte-for-byte the same gives way to the built-in font once that one is saved; pages keep their font id and `inkstone-font-aliases` points it to the built-in font. Other versions stay, marked 自行加入. To update the fonts, replace the files and the list together. The sources and credits are in `licenses/six-master-fonts/`.
 
+## Size 字級 and thickness 粗細
+
+Sizes run from 18 to 600, where one character fills the paper; the slider's steps are each about a twentieth of the size. A saved size between two steps stays as it is until the slider is moved. 粗細 runs from 0, the font's own thickness, to 10. Every font here comes in one thickness, so the strokes are drawn with an edge in the ink's color, up to 3% of the size wide; much more would fill in characters such as 愛 and 靈. It changes neither spacing nor line breaks, and the screen, the export and the picture kept for the next opening all use it.
+
 ## Character spacing 字距
 
 Settings includes a character-spacing adjustment from −0.10 to +1.00 em, with a reset to zero. Horizontal and vertical values are saved separately, independent of line/column spacing. Horizontal text is shaped as complete lines with the selected font; zero preserves its natural kerning. Current browsers apply additional spacing with Canvas letterSpacing, and wrapping measures the same font and spacing used for drawing. Older browsers without Canvas letterSpacing use measured grapheme positions when spacing is nonzero; zero still uses whole shaped lines.

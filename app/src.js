@@ -11,10 +11,10 @@ import { fingerprint, keepLastPage, PICTURE_SCALE, readLastPage } from './last-p
 import { followKeyboard, pointer } from './viewport.js';
 import { carryKept, loadTable, tableReady, toTraditional } from './traditional.js';
 import { shown, took, tookNow } from './timing.js';
-import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
+import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS, WEIGHTS } from './text-layout.js';
 
 const $ = s => document.querySelector(s);
-const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'靜好的午後',orientation:'vertical',paper:'raw',size:'A4',font:FALLBACK,fontSize:48,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32',aligns:[],kept:[]};
+const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'靜好的午後',orientation:'vertical',paper:'raw',size:'A4',font:FALLBACK,fontSize:48,weight:0,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32',aligns:[],kept:[]};
 // From small print to one character that fills the paper, each step about a twentieth larger.
 const SIZES = [];
 for (let size = 18; size <= 600; size += size < 40 ? 1 : size < 80 ? 2 : size < 160 ? 5 : size < 300 ? 10 : 20) SIZES.push(size);
@@ -33,7 +33,7 @@ state = opened(pages.current());
 
 const fonts = createFonts();
 // Everything the page on the screen is drawn from.
-const pageKey = () => fingerprint([state.text, state.kept, state.aligns, fonts.resolve(state.font), state.fontSize, state.spacing, state.horizontalSpacing, state.verticalSpacing, state.margin, state.ink, state.orientation, state.paper, state.size]);
+const pageKey = () => fingerprint([state.text, state.kept, state.aligns, fonts.resolve(state.font), state.fontSize, state.weight, state.spacing, state.horizontalSpacing, state.verticalSpacing, state.margin, state.ink, state.orientation, state.paper, state.size]);
 const openingKey = pageKey(), lastPage = readLastPage(openingKey);
 // Settles once the writing is on the screen: what can wait, waits for it.
 let settle; const settled = new Promise(resolve => { settle = resolve; });
@@ -78,7 +78,7 @@ $('#app').innerHTML = `
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
 ${panel('settings', '設定', `
   <section><h3>字型</h3><div id="font-list"></div><button id="import" class="wide">${icons.plus} 加入字型</button><input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2" multiple hidden></section>
-  <section>${slider('fontSize','字級',0,SIZES.length-1,1)}${slider('characterSpacing','字距',-0.1,1,0.01)}<button id="reset-tracking" class="text-button">字距歸零</button>${slider('spacing','行距',1.2,2.8,0.1)}</section>
+  <section>${slider('fontSize','字級',0,SIZES.length-1,1)}${slider('weight','粗細',0,WEIGHTS,1)}${slider('characterSpacing','字距',-0.1,1,0.01)}<button id="reset-tracking" class="text-button">字距歸零</button>${slider('spacing','行距',1.2,2.8,0.1)}</section>
   <section><h3>墨色</h3><div class="choices">${[['#303a32','松煙綠'],['#202020','濃墨黑'],['#666957','苔蘚綠'],['#80433a','硃砂紅']].map(([c,n]) => `<button class="ink" data-ink="${c}" style="--ink:${c}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div></section>
   <section><h3>紙張</h3><div class="choices">${choice('size','A4','A4')}${choice('size','Letter','美式信紙')}</div><div class="choices">${choice('paper','raw','生宣')}${choice('paper','sized','熟宣')}</div></section>`)}
 <dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><div class="export-preview"><div class="export-page"><img id="export-image" alt="將匯出的圖片" hidden></div></div><div class="export-actions"><div class="export-note"><p id="export-details"></p><p id="export-status" role="status"></p></div><div class="choices"><button id="download" class="primary">下載圖片</button><button id="share" class="whatsapp">${icons.whatsapp}用 WhatsApp 或其他軟件分享</button><button id="copy-picture" class="whatsapp">${icons.whatsapp}複製到 WhatsApp</button></div></div></div></dialog>
@@ -182,7 +182,7 @@ function save() {
 }
 function pageError() { notify('無法儲存頁面，請先複製文字備份，再檢查裝置儲存空間。'); }
 function showState() {
-  for (const key of ['title', 'text', 'spacing']) $('#' + key).value = state[key];
+  for (const key of ['title', 'text', 'weight', 'spacing']) $('#' + key).value = state[key];
   $('#fontSize').value = sizeStep(state.fontSize);
 }
 function loadPage() {
@@ -309,7 +309,7 @@ const spacingKey = () => state.orientation === 'vertical' ? 'verticalSpacing' : 
 const options = [['size', 'size'], ['paper', 'paper'], ['ink', 'ink']];
 for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => { b.onclick = () => { state[key] = b.dataset[attribute]; save(); }; });
 $('#fontSize').oninput = e => { state.fontSize = SIZES[e.target.value]; save(); };
-$('#spacing').oninput = e => { state.spacing = Number(e.target.value); save(); };
+for (const key of ['weight', 'spacing']) $('#' + key).oninput = e => { state[key] = Number(e.target.value); save(); };
 $('#title').oninput = e => { state.title = e.target.value; save(); listPages(); };
 $('#characterSpacing').oninput = e => { state[spacingKey()] = Number(e.target.value); save(); };
 $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
@@ -392,6 +392,7 @@ function update() {
   $('#spacing-label').textContent = state.orientation === 'vertical' ? '欄距' : '行距';
   $('#fontSize-value').textContent = state.fontSize;
   $('#fontSize').setAttribute('aria-valuetext', state.fontSize);
+  $('#weight-value').textContent = state.weight;
   $('#spacing-value').textContent = Number(state.spacing).toFixed(1);
   document.documentElement.style.setProperty('--paper', PAPER[state.paper] || PAPER.raw);
   showFont();

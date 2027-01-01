@@ -7,20 +7,29 @@ export const fontStack = font => `"${font}", "Noto Serif SC", serif`;
 // Text past the end of the page is laid out too, so it can be seen and removed.
 const SPARE_PAGES = 2;
 
+// The fonts come in one thickness, so 粗細 draws round the edge of each stroke too, in proportion
+// to the size. At the end of the slider 愛 and 靈 are still open; much further and they fill in.
+export const WEIGHTS = 10;
+const THICKEST = .03;
+function put(c, edge, text, x, y) {
+  c.fillText(text, x, y);
+  if (edge) c.strokeText(text, x, y);
+}
+
 // Imported and calligraphy fonts often have no vertical punctuation, which would bring in marks
 // from another typeface. Turn or move the font's own marks instead.
-function paintOwnMark(c, char, x, y) {
+function paintOwnMark(c, edge, char, x, y) {
   if ('（）「」『』—…'.includes(char)) {
-    c.save(); c.translate(x, y); c.rotate(Math.PI / 2); c.fillText(char, 0, 0); c.restore();
+    c.save(); c.translate(x, y); c.rotate(Math.PI / 2); put(c, edge, char, 0, 0); c.restore();
     return;
   }
   const ink = c.measureText(char);
   const dx = (ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2;
   const dy = (ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) / 2;
   // A comma or stop low on the left moves to the upper right; a centred one stays put.
-  if ('，。、'.includes(char)) c.fillText(char, x - 2 * dx, y - 2 * dy);
+  if ('，。、'.includes(char)) put(c, edge, char, x - 2 * dx, y - 2 * dy);
   // ：；！？ stay upright, centred in the column.
-  else c.fillText(char, x - dx, y);
+  else put(c, edge, char, x - dx, y);
 }
 
 const prepare = (c, layout) => {
@@ -40,7 +49,7 @@ export function layoutText(c, state, width, height) {
   const vertical = state.orientation === 'vertical';
   const gap = size * Number(vertical ? state.verticalSpacing : state.horizontalSpacing);
   const inline = (vertical ? height : width) - 2 * margin, block = (vertical ? width : height) - 2 * margin;
-  const layout = { font: state.font, ink: state.ink, size, pitch, margin, vertical, gap, width, height, inline, lines: [], overflow: 0 };
+  const layout = { font: state.font, ink: state.ink, weight: Number(state.weight) || 0, size, pitch, margin, vertical, gap, width, height, inline, lines: [], overflow: 0 };
   prepare(c, layout);
   // Width up to the end of the text, its last gap included. Older browsers add the gaps by hand.
   const spaced = 'letterSpacing' in c;
@@ -77,22 +86,24 @@ const across = (layout, line) => layout.margin + layout.size / 2 + line.row * la
 
 export function paintText(c, layout) {
   prepare(c, layout);
+  const edge = layout.size * THICKEST * Math.min(WEIGHTS, layout.weight) / WEIGHTS;
+  if (edge) { c.lineWidth = edge; c.lineJoin = c.lineCap = 'round'; }
   const ownMarks = /^(custom|master)-/.test(layout.font);
   for (const line of layout.lines) {
-    c.fillStyle = line.over ? '#a5402a' : layout.ink;
+    c.fillStyle = c.strokeStyle = line.over ? '#a5402a' : layout.ink;
     const begin = layout.margin + line.offset, middle = across(layout, line);
     if (layout.vertical) {
       const x = layout.width - middle;
       let y = begin + layout.size / 2;
       for (const char of graphemes(line.text)) {
-        if (ownMarks && punct[char]) paintOwnMark(c, char, x, y);
-        else c.fillText(punct[char] || char, x, y);
+        if (ownMarks && punct[char]) paintOwnMark(c, edge, char, x, y);
+        else put(c, edge, punct[char] || char, x, y);
         y += layout.size + layout.gap;
       }
-    } else if ('letterSpacing' in c || layout.gap === 0) c.fillText(line.text, begin, middle);
+    } else if ('letterSpacing' in c || layout.gap === 0) put(c, edge, line.text, begin, middle);
     else {
       let prefix = '';
-      for (const char of graphemes(line.text)) { c.fillText(char, begin + layout.measure(prefix), middle); prefix += char; }
+      for (const char of graphemes(line.text)) { put(c, edge, char, begin + layout.measure(prefix), middle); prefix += char; }
     }
   }
 }
