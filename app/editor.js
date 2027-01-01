@@ -1,3 +1,4 @@
+import { pointer } from './viewport.js';
 import { caretBox, indexAt, lineAt, rangeBoxes, step } from './text-layout.js';
 
 const words = new Intl.Segmenter('zh', { granularity: 'word' });
@@ -10,7 +11,7 @@ const span = ({ vertical, perLine, size, gap, inline }) => vertical ? (perLine +
 // selection) is drawn from the same layout as the exported picture.
 export function createEditor({ text, sheet, stage, workspace, caret, marks }, { onZoom, onMove }) {
   let layout, scale = 1, zoomed = false, row, known = -1, composing = null, frame = 0;
-  const touch = matchMedia('(pointer:coarse)');
+  const touch = pointer;
   const focused = () => document.activeElement === text;
   const head = () => text.selectionDirection === 'backward' ? text.selectionStart : text.selectionEnd;
   const place = (node, box) => {

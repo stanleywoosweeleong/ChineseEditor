@@ -398,12 +398,13 @@ function paperTexture() {
 // The whole page shows, unless that would make the writing too small to read.
 // On a phone the page is enlarged while writing.
 function pageScale(w, h) {
-  const area = $('.workspace'), W = area.offsetWidth, H = area.offsetHeight, edge = matchMedia('(max-width:767px)').matches ? 12 : 24, size = state.fontSize;
+  const area = $('.workspace'), W = area.offsetWidth, H = area.offsetHeight, edge = zoomed ? 6 : matchMedia('(max-width:767px)').matches ? 12 : 24, size = state.fontSize;
   const whole = Math.max(.1, Math.min((W - 2 * edge) / w, (H - 2 * edge) / h));
   if (!editor.touch()) return Math.max(whole, Math.min((W - 2 * edge) / w, 14 / size));
   if (!zoomed) return whole;
   const comfortable = state.orientation === 'vertical' ? 22 / size : Math.min(22 / size, (W - 20) / (w - 2 * state.margin));
-  return Math.max(whole, 16 / size, comfortable);
+  // The paper is at least as wide as the screen; its length no longer has to fit above the keyboard.
+  return Math.max((W - 2 * edge) / w, 16 / size, comfortable);
 }
 function paint() {
   const [w, h] = dimensions(), scale = pageScale(w, h), layout = layoutPage(), extra = spill(layout), vertical = layout.vertical;
