@@ -7,6 +7,7 @@ import { openPages } from './pages.js';
 import { initializeOffline } from './pwa.js';
 import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
+import { fingerprint, keepLastPage, readLastPage } from './last-page.js';
 import { followKeyboard } from './viewport.js';
 import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
@@ -26,6 +27,12 @@ const opened = page => ({...defaults, ...page, text: page.text.replace(/\r\n?/g,
 state = opened(pages.current());
 
 const fonts = createFonts();
+// Everything the page on the screen is drawn from.
+const pageKey = () => fingerprint([state.text, state.aligns, fonts.resolve(state.font), state.fontSize, state.spacing, state.horizontalSpacing, state.verticalSpacing, state.margin, state.ink, state.orientation, state.paper, state.size]);
+const openingKey = pageKey(), lastPage = readLastPage(openingKey);
+// Settles once the writing is on the screen: what can wait, waits for it.
+let settle; const settled = new Promise(resolve => { settle = resolve; });
+setTimeout(settle, 5000);
 const chinese = error => /[\u3400-\u9fff]/.test(error?.message || '') ? error.message : '';
 const paperName = () => state.size === 'Letter' ? '美式信紙' : 'A4';
 const svg = body => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -117,7 +124,7 @@ $('#share-more').onclick = () => {
   const text = new URL($('#share-whatsapp').href).searchParams.get('text').split('\n')[0];
   navigator.share({ title: document.title, text, url: $('#share-url').textContent }).catch(() => {});
 };
-const fontsSaved = initializeOffline($('#settings-dialog .panel-body'), () => !importing && save());
+const fontsSaved = initializeOffline($('#settings-dialog .panel-body'), () => !importing && save(), settled);
 // The share box, last in 設定, passes on the app itself; 匯出 passes on the page that was written.
 // It takes over the panel; the back chevron returns to the same place in 設定.
 const settingsBody = $('#settings-dialog .panel-body'), shareView = $('#share-view');
@@ -242,7 +249,7 @@ function listFonts() {
     const remove = document.createElement('button'); remove.className = 'remove'; remove.textContent = '移除';
     remove.onclick = async () => {
       if (!confirm(`移除「${fonts.name(id)}」？使用此字型的頁面會改用${fonts.sameNameAsMaster(id) ? '內建的同名書體' : '思源宋體'}。`)) return;
-      try { await fonts.remove(id); if (state.font === id && fonts.resolve(id) === id) { state.font = FALLBACK; save(); } useFont(); listFonts(); } catch { notify('無法移除此字型。'); }
+      try { await fonts.remove(id); if (state.font === id && fonts.resolve(id) === id) state.font = FALLBACK; save(); useFont(); listFonts(); } catch { notify('無法移除此字型。'); }
     };
     row.append(pick, remove);
     return row;
@@ -356,21 +363,26 @@ function update() {
 
 // Paper
 const TEXTURE_SCALE = 1.5, measuring = document.createElement('canvas').getContext('2d');
-let renderToken = 0, ready = false, zoomed = false, texture = {};
+let renderToken = 0, zoomed = false, texture = {};
+// Until the page is live it shows its last picture, or bare paper when there is none that matches.
+let live = false, picture = null, drawnKey, keptKey;
 const dimensions = () => state.size === 'A4' ? [210/25.4*96, 297/25.4*96] : [816, 1056];
-// Until the font is there, the page shows without its writing, in its final size.
-const layoutPage = () => layoutText(measuring, {...state, text: ready ? state.text : '', font: activeFont()}, ...dimensions());
+const layoutPage = () => layoutText(measuring, {...state, font: activeFont()}, ...dimensions());
 function random(seed) { return () => { seed = (seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
 const PAPER = { raw: '#f2eddf', sized: '#f6f0e3' };
 function paintPaper(c, w, h) {
   const raw = state.paper === 'raw', rng = random(82);
   c.fillStyle = raw ? PAPER.raw : PAPER.sized;
   c.fillRect(0, 0, w, h);
+  // Fibres of sixteen strengths, drawn strength by strength: thousands of separate strokes are
+  // slow on a phone.
+  const fibres = Array.from({ length: 16 }, () => new Path2D());
   for (let i = 0; i < (raw ? 25000 : 10000); i++) {
-    const x = rng()*w, y = rng()*h;
-    c.strokeStyle = `rgba(108,94,67,${rng()*(raw ? .085 : .045)})`; c.lineWidth = .4;
-    c.beginPath(); c.moveTo(x, y); c.lineTo(x+rng()*(raw ? 4 : 1), y+rng()*2); c.stroke();
+    const x = rng()*w, y = rng()*h, path = fibres[Math.floor(rng()*16)];
+    path.moveTo(x, y); path.lineTo(x+rng()*(raw ? 4 : 1), y+rng()*2);
   }
+  c.lineWidth = .4;
+  fibres.forEach((path, n) => { c.strokeStyle = `rgba(108,94,67,${(n + .5) / 16 * (raw ? .085 : .045)})`; c.stroke(path); });
 }
 function paperTexture() {
   const key = `${state.size}-${state.paper}`, [w, h] = dimensions();
@@ -407,31 +419,81 @@ function paint() {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.setTransform(sharp, 0, 0, sharp, (width - w) * sharp, 0);
+  // Any change made before the font is there is drawn at once, in the font at hand.
+  if (!live && pageKey() !== openingKey) live = true;
+  if (!live) {
+    if (picture) c.drawImage(picture, 0, 0, w, h);
+    else { c.fillStyle = PAPER[state.paper] || PAPER.raw; c.fillRect(0, 0, w, h); }
+    shown(picture ? 'writing, as last seen' : 'paper');
+    editor.fit(layout, scale);
+    return;
+  }
+  if (picture) { picture.close(); picture = null; }
   c.drawImage(paperTexture(), 0, 0, w, h);
-  shown('paper');
-  if (!ready) return;
   paintText(c, layout);
   shown('writing');
   if (fonts.resolve(state.font) === activeFont()) shown('writing in its own font');
   $('#overflow').textContent = layout.overflow ? `紙張已滿，超出 ${layout.overflow} 字。請縮小字級或減少文字。` : '';
   editor.fit(layout, scale);
 }
+const loadGlyphs = family => took(`glyphs of ${family}`, () => document.fonts.load(`400 ${state.fontSize}px ${family}`, (state.text || '墨') + VERTICAL_FORMS).catch(() => {}));
 async function prepareFont(complete = false) {
-  await fonts.ready;
   const id = fonts.resolve(state.font);
+  // Only fonts added by hand are in the database.
+  if (!fonts.isProvided(id)) await fonts.ready;
   if (complete || !fonts.isMaster(id)) await fonts.ensure(id);
   if (complete && fonts.isMaster(id) && !fonts.usable(id)) throw new Error(`${fonts.name(id)}尚未下載，請連線後再匯出。`);
   showFont();
   // Characters missing from the chosen font come from the bundled one, on every device.
-  await took('fallback font', () => document.fonts.load(`400 ${state.fontSize}px ${fontStack(activeFont())}`, (state.text || '墨') + VERTICAL_FORMS).catch(() => {}));
+  await loadGlyphs(fontStack(activeFont()));
 }
 async function render() {
   const token = ++renderToken;
   await prepareFont();
   if (token !== renderToken) return;
-  ready = true;
+  live = true;
   paint();
+  drawnKey = pageKey();
+  settle();
+  keepSoon();
 }
+const wait = time => new Promise(resolve => setTimeout(resolve, time));
+const nextFrame = () => Promise.race([new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))), wait(200)]);
+// Opening: first the last picture of the page, or bare paper, then the chosen font, because
+// unpacking a large font holds everything else up. The bundled font for missing characters is last.
+async function openPage() {
+  const token = ++renderToken;
+  const found = await lastPage;
+  if (found) keptKey = openingKey;
+  if (found && !live) { picture = found; paint(); } else found?.close();
+  await nextFrame();
+  const own = (async () => {
+    const id = fonts.resolve(state.font);
+    if (!fonts.isProvided(id)) await fonts.ready;
+    useFont();
+    await fonts.ensure(id);
+    await loadGlyphs(`"${activeFont()}"`);
+  })();
+  // Without a picture, writing in another font is better than none.
+  await (picture ? own : Promise.race([own, wait(700)]));
+  if (token !== renderToken) return;
+  showFont();
+  live = true;
+  paint();
+  await nextFrame();
+  if (token === renderToken) render();
+}
+
+// Keep the page's picture for the next opening, once the writing has rested a moment.
+function keepSoon() { clearTimeout(keepSoon.timer); keepSoon.timer = setTimeout(keep, 2500); }
+async function keep() {
+  clearTimeout(keepSoon.timer);
+  const key = pageKey();
+  if (key !== drawnKey || key === keptKey || fonts.resolve(state.font) !== activeFont() || spill(layoutPage())) return;
+  keptKey = key;
+  if (!await keepLastPage(key, $('#page'), ...dimensions(), PAPER[state.paper] || PAPER.raw) && keptKey === key) keptKey = undefined;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
 // The keyboard opening is a resize too: the line being written must stay above it.
 new ResizeObserver(() => { paint(); editor.reveal(); }).observe($('.workspace'));
 
@@ -458,15 +520,17 @@ $('#export').onclick = async () => {
     if (layout.overflow) throw new Error('文字超出一頁，請縮小字級或減少文字後再匯出。');
     const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
     canvas.width = Math.round(w * 300/96); canvas.height = Math.round(h * 300/96);
+    const pixels = `${canvas.width} × ${canvas.height}`;
     c.scale(300/96, 300/96);
     paintPaper(c, w, h);
     paintText(c, layout);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    canvas.width = canvas.height = 0;
     if (run !== making) return;
     if (!blob) throw new Error('圖片製作失敗，請再試一次。');
     prepared = new File([blob], (state.title.replace(/[^\p{L}\p{N}\s_-]/gu, '').trim() || '墨') + '.png', {type:'image/png'});
     previewFile(prepared);
-    $('#export-details').textContent = `${paperName()} · ${canvas.width} × ${canvas.height} 像素`;
+    $('#export-details').textContent = `${paperName()} · ${pixels} 像素`;
     $('#export-status').textContent = '';
     $('#download').disabled = $('#share').disabled = $('#copy-picture').disabled = false;
   } catch (e) { if (run === making) $('#export-status').textContent = chinese(e) || '圖片製作失敗，請再試一次。'; }
@@ -512,10 +576,11 @@ followKeyboard();
 
 showState();
 update();
+clearTimeout(render.timer);
 if (!editor.touch()) editor.focus();
-fonts.ready.then(useFont);
+openPage();
 
 // Once the app itself is ready offline, save the master fonts in the background.
-const saveMasters = () => masters.saveAll((count, step) => fontsSaved(count === masters.list.length ? 'saved' : step));
-navigator.serviceWorker?.ready.then(saveMasters);
-addEventListener('online', () => { useFont(); navigator.serviceWorker?.ready.then(saveMasters); });
+const saveMasters = () => Promise.all([settled, navigator.serviceWorker?.ready]).then(() => masters.saveAll((count, step) => fontsSaved(count === masters.list.length ? 'saved' : step)));
+if (navigator.serviceWorker) saveMasters();
+addEventListener('online', () => { useFont(); if (navigator.serviceWorker) saveMasters(); });

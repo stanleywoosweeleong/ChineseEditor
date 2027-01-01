@@ -45,19 +45,23 @@ let saving = false;
 async function saveAll(report) {
   if (saving) return;
   saving = true;
-  const count = async () => (await Promise.all(MASTERS.map(saved))).filter(Boolean).length;
+  const count = async () => {
+    try { const there = new Set((await (await caches.open(CACHE)).keys()).map(r => r.url)); return MASTERS.filter(m => there.has(new URL(address(m), location.href).href)).length; }
+    catch { return 0; }
+  };
   const connection = navigator.connection, thrifty = !!connection && (connection.saveData || /2g/.test(connection.effectiveType || ''));
   let state = 'saving';
   report(await count(), state);
   try {
-    if (thrifty) state = 'thrifty';
+    if (await count() === MASTERS.length) state = 'saved';
+    else if (thrifty) state = 'thrifty';
     else for (const master of MASTERS) {
       if (await saved(master)) continue;
       await load(master);
       if (!await saved(master)) { state = 'full'; break; }
       report(await count(), state);
     }
-    if (state === 'saving') {
+    if (state === 'saving' || state === 'saved') {
       const cache = await caches.open(CACHE), current = new Set(MASTERS.map(m => new URL(address(m), location.href).href));
       for (const request of await cache.keys()) if (!current.has(request.url)) await cache.delete(request);
     }

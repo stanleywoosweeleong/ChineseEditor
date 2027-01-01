@@ -1,6 +1,6 @@
 // Returns a function that takes the state of the built-in fonts: offline use is announced only
 // once they are saved too.
-export function initializeOffline(settings, beforeReload=()=>true) {
+export function initializeOffline(settings, beforeReload=()=>true,settled=Promise.resolve()) {
  const section=document.createElement('section');
  section.innerHTML='<h3>離線使用</h3><p class="hint" id="offline-status" role="status">正在準備離線使用…</p><p class="hint" id="install-hint">安裝到手機：按瀏覽器的「分享」或選單，再選「加入主畫面」。</p>';
  if(matchMedia('(display-mode:standalone)').matches||navigator.standalone||!matchMedia('(pointer:coarse)').matches)section.querySelector('#install-hint').remove();
@@ -42,6 +42,7 @@ export function initializeOffline(settings, beforeReload=()=>true) {
  // A first save that failed starts again here; later this looks for a newer release.
  const check=()=>{if(document.visibilityState!=='visible')return;if(appReady)registration?.update().catch(()=>{});else join();};
  window.addEventListener('online',check);document.addEventListener('visibilitychange',check);
- setInterval(check,300000);join().then(check);
+ setInterval(check,300000);// Downloading, even looking for, a newer release waits until the page is on the screen.
+ settled.then(join).then(check);
  return state=>{fontState=state;tell();};
 }

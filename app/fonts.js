@@ -78,6 +78,7 @@ export function createFonts() {
     provided: () => [...builtIn.keys(), ...masters.list.map(m => m.id)],
     added: () => [...stored],
     has: id => builtIn.has(id) || !!masters.get(id) || stored.has(id),
+    isProvided: id => builtIn.has(id) || !!masters.get(id),
     isMaster: id => !!masters.get(id),
     name: id => builtIn.get(id) || masters.get(id)?.name || names.get(id) || '自訂字型',
     sameNameAsMaster: id => masters.list.some(m => m.name === names.get(id)),
