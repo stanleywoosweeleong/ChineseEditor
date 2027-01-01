@@ -2,6 +2,7 @@ import '@fontsource/noto-serif-sc/400.css';
 import '@fontsource/noto-sans-sc/400.css';
 import './style.css';
 import { createFonts, FALLBACK } from './fonts.js';
+import { masters } from './masters.js';
 import { openPages } from './pages.js';
 import { initializeOffline } from './pwa.js';
 import { paintText, fontStack, VERTICAL_FORMS } from './text-layout.js';
@@ -45,6 +46,7 @@ $('#app').innerHTML = `
 </header>
 <p id="saved" class="notice" role="status"></p>
 <p id="overflow" class="notice" role="status"></p>
+<p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="writing"><input id="title" aria-label="作品名稱" maxlength="80" autocomplete="off"><textarea id="text" aria-label="書寫內容" spellcheck="false"></textarea></div>
   <div class="workspace"><canvas id="page" role="img" aria-label="作品預覽"></canvas></div>
@@ -127,6 +129,7 @@ function loadPage() {
   showState();
   $('#text').scrollTop = 0;
   update();
+  useFont();
 }
 function listPages() {
   const list = $('#page-list'), all = pages.list();
@@ -155,41 +158,62 @@ $('#reset').onclick = () => {
 
 // Fonts
 let importing = false;
-const activeFont = () => fonts.usable(state.font) ? state.font : FALLBACK;
+const activeFont = () => { const id = fonts.resolve(state.font); return fonts.usable(id) ? id : FALLBACK; };
 function showFont() {
-  const text = $('#text');
+  const text = $('#text'), id = fonts.resolve(state.font), chosen = fonts.has(id) ? id : FALLBACK;
   text.style.fontFamily = fontStack(activeFont());
   text.style.color = state.ink;
-  document.querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.font === activeFont())));
+  document.querySelectorAll('[data-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.font === chosen)));
+}
+// Writing never waits for a master font: the page shows in 思源宋體 until it arrives.
+let fontRequest = 0;
+async function useFont() {
+  const request = ++fontRequest, id = fonts.resolve(state.font), status = $('#font-status');
+  if (!fonts.isMaster(id) || fonts.usable(id)) { status.textContent = ''; return; }
+  const timer = setInterval(() => { if (request === fontRequest) status.textContent = `${fonts.name(id)}下載中 ${masters.progress(id)}%，先以思源宋體顯示。`; }, 600);
+  const ok = await fonts.ensure(id);
+  clearInterval(timer);
+  if (request !== fontRequest) return;
+  status.textContent = ok ? '' : `${fonts.name(id)}尚未下載，連線後會自動套用。`;
+  if (ok) update();
+}
+function pickFont(id) { state.font = id; save(); useFont(); }
+function fontButton(id, label, family) {
+  const button = document.createElement('button'); button.dataset.font = id;
+  button.onclick = () => pickFont(id);
+  const sample = document.createElement('span'); sample.className = 'sample'; sample.textContent = label; sample.style.fontFamily = family;
+  button.append(sample);
+  return button;
 }
 function listFonts() {
-  $('#font-list').replaceChildren(...fonts.list().map(id => {
-    const row = document.createElement('div'); row.className = 'row';
-    const pick = document.createElement('button'); pick.className = 'pick-font'; pick.dataset.font = id;
-    const sample = document.createElement('span'); sample.className = 'sample'; sample.textContent = '永和九年'; sample.setAttribute('aria-hidden', 'true');
-    const name = document.createElement('span'); name.className = 'font-name'; name.textContent = fonts.isBuiltIn(id) || fonts.usable(id) ? fonts.name(id) : '讀取中…';
-    pick.append(sample, name);
-    pick.onclick = () => { state.font = id; save(); };
-    row.append(pick);
-    fonts.ensure(id).then(ok => { name.textContent = ok ? fonts.name(id) : `${fonts.name(id)}（無法讀取）`; pick.disabled = !ok; sample.style.fontFamily = fontStack(id); showFont(); });
-    if (!fonts.isBuiltIn(id)) {
-      row.classList.add('custom-font');
-      const remove = document.createElement('button'); remove.className = 'remove'; remove.textContent = '移除';
-      remove.onclick = async () => {
-        if (!confirm(`移除「${fonts.name(id)}」？使用此字型的頁面會改用思源宋體。`)) return;
-        try { await fonts.remove(id); if (state.font === id) { state.font = FALLBACK; save(); } listFonts(); } catch { notify('無法移除此字型。'); }
-      };
-      row.append(remove);
-    }
+  const provided = document.createElement('div'); provided.className = 'provided-fonts';
+  provided.append(...fonts.provided().map(id => {
+    const master = masters.get(id), button = fontButton(id, master?.short || fonts.name(id), master ? `"sample-${id}", serif` : fontStack(id));
+    button.setAttribute('aria-label', fonts.name(id));
+    return button;
+  }));
+  $('#font-list').replaceChildren(provided, ...fonts.added().map(id => {
+    const row = document.createElement('div'); row.className = 'row custom-font';
+    const pick = fontButton(id, '永和九年', fontStack(id)); pick.classList.add('pick-font');
+    const name = document.createElement('span'); name.className = 'font-name'; name.textContent = '讀取中…';
+    pick.append(name);
+    fonts.ensure(id).then(ok => { name.textContent = fonts.name(id) + (!ok ? '（無法讀取）' : fonts.sameNameAsMaster(id) ? '（自行加入）' : ''); pick.disabled = !ok; showFont(); });
+    const remove = document.createElement('button'); remove.className = 'remove'; remove.textContent = '移除';
+    remove.onclick = async () => {
+      if (!confirm(`移除「${fonts.name(id)}」？使用此字型的頁面會改用${fonts.sameNameAsMaster(id) ? '內建的同名書體' : '思源宋體'}。`)) return;
+      try { await fonts.remove(id); if (state.font === id && fonts.resolve(id) === id) { state.font = FALLBACK; save(); } useFont(); listFonts(); } catch { notify('無法移除此字型。'); }
+    };
+    row.append(pick, remove);
     return row;
   }));
   showFont();
 }
 async function openFonts() {
   listFonts();
-  const shown = fonts.list().join();
+  const shown = fonts.added().join();
   await fonts.ready; await fonts.refresh().catch(() => {});
-  if (fonts.list().join() !== shown) listFonts();
+  if (fonts.added().join() !== shown) listFonts();
+  for (const id of fonts.added()) if (await fonts.ensure(id) && await fonts.mergeCopy(id)) { listFonts(); update(); }
 }
 async function importFonts(files) {
   if (importing || !files.length) return;
@@ -201,9 +225,9 @@ async function importFonts(files) {
     try { added.push(await fonts.add(file)); } catch (error) { failed.push(`${file.name}：${chinese(error) || '無法加入此字型。'}`); }
   }
   importing = false; $('#import').disabled = false;
-  if (added.length) { state.font = added[0]; save(); }
+  if (added.length) pickFont(added[0]);
   listFonts();
-  notify([added.length === 1 ? `已加入「${fonts.name(added[0])}」` : added.length ? `已加入 ${added.length} 種字型` : '', ...failed].filter(Boolean).join('\n'));
+  notify([added.length === 1 ? `「${fonts.name(added[0])}」${fonts.isMaster(added[0]) ? '已內建，直接選用即可。' : '已加入'}` : added.length ? `已加入 ${added.length} 種字型` : '', ...failed].filter(Boolean).join('\n'));
 }
 // Phone file pickers often grey out font files when a filter is set; the file is checked after choosing.
 if (matchMedia('(pointer:coarse)').matches) $('#font-file').removeAttribute('accept');
@@ -274,11 +298,13 @@ function draw(canvas, scale) {
   overflow = paintText(c, {...state, font: activeFont()}, w, h);
   return canvas;
 }
-async function prepareFont() {
+async function prepareFont(complete = false) {
   await fonts.ready;
-  await fonts.ensure(state.font);
+  const id = fonts.resolve(state.font);
+  if (complete || !fonts.isMaster(id)) await fonts.ensure(id);
+  if (complete && fonts.isMaster(id) && !fonts.usable(id)) throw new Error(`${fonts.name(id)}尚未下載，請連線後再匯出。`);
   showFont();
-  // Characters missing from an imported font come from the bundled one, on every device.
+  // Characters missing from the chosen font come from the bundled one, on every device.
   await document.fonts.load(`400 ${state.fontSize}px ${fontStack(activeFont())}`, (state.text || '墨') + VERTICAL_FORMS).catch(() => {});
 }
 async function render() {
@@ -298,7 +324,7 @@ $('#export').onclick = async () => {
   $('#export-status').textContent = '正在製作圖片…';
   $('#download').disabled = $('#share').disabled = true;
   try {
-    await prepareFont();
+    await prepareFont(true);
     const canvas = draw(document.createElement('canvas'), 300/96);
     if (overflow) throw new Error('文字超出一頁，請縮小字級或減少文字後再匯出。');
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
@@ -331,3 +357,15 @@ window.visualViewport?.addEventListener('resize', fitEditor); addEventListener('
 
 showState();
 update();
+fonts.ready.then(useFont);
+
+// Once the app itself is ready offline, save the master fonts in the background.
+const mastersStatus = document.createElement('p'); mastersStatus.className = 'hint'; mastersStatus.id = 'masters-status';
+$('#offline-status').after(mastersStatus);
+const saveMasters = () => masters.saveAll((count, step) => {
+  mastersStatus.textContent = count === masters.list.length ? '六種書體可離線使用。'
+    : step === 'thrifty' ? '六種書體在選用時下載。'
+    : `六種書體已下載 ${count}／${masters.list.length}${{ waiting: '，連線後繼續。', full: '，裝置空間不足。' }[step] || '…'}`;
+});
+navigator.serviceWorker?.ready.then(saveMasters);
+addEventListener('online', () => { useFont(); navigator.serviceWorker?.ready.then(saveMasters); });

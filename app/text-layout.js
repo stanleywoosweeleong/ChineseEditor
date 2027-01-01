@@ -5,7 +5,7 @@ const punct = {'，':'︐','。':'︒','、':'︑','：':'︓','；':'︔','！'
 export const VERTICAL_FORMS = Object.values(punct).join('');
 export const fontStack = font => `"${font}", "Noto Serif SC", serif`;
 
-// Imported fonts often have no vertical punctuation, which would bring in marks
+// Imported and calligraphy fonts often have no vertical punctuation, which would bring in marks
 // from another typeface. Turn or move the font's own marks instead.
 function paintOwnMark(c, char, x, y) {
   if ('（）「」『』—…'.includes(char)) {
@@ -33,7 +33,7 @@ export function paintText(c, state, width, height) {
   if (vertical) {
     let x = width - m - size / 2, y = m + size / 2;
     c.textAlign = 'center';
-    const ownMarks = state.font.startsWith('custom-');
+    const ownMarks = /^(custom|master)-/.test(state.font);
     for (const char of graphemes(state.text.replace(/\r\n?/g, '\n'))) {
       if (char === '\n') { x -= line; y = m + size / 2; continue; }
       if (y + size / 2 > height - m) { x -= line; y = m + size / 2; }

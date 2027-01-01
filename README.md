@@ -16,6 +16,7 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 - Vertical columns advance right to left; horizontal writing advances left to right.
 - Noto Serif and Noto Sans Chinese fonts bundled locally through Fontsource.
 - 字型 in the header opens the font panel: 加入字型 takes TTF, OTF, WOFF and WOFF2 files (several at once, up to 40 MB each), and on a computer font files can also be dropped anywhere on the window. ZIP archives must be unpacked first. Fonts are listed by their own Chinese name where the file has one (WOFF2 keeps its file name), and the same font added twice is kept once.
+- Six calligraphy fonts are built in (顏真卿, 歐陽詢, 柳公權, 趙孟頫, 王羲之, 蘇軾), version 2.9 from the Chinesemasterfonts repository, 24.6 MB in all. See "Built-in master fonts".
 - The writing area uses the chosen font and ink. Characters that an imported font lacks come from the bundled Noto Serif on every device.
 - Imported font bytes remain in IndexedDB across browser sessions. Draft and settings use localStorage. Storage is per browser and origin; clearing site data removes it. The app requests persistent storage, but the browser decides whether to grant it.
 - 生宣 / 熟宣 inspired procedural textures; four ink colors.
@@ -41,6 +42,12 @@ The editable source is in `app/`. Run `npm run publish:prepare` and commit the u
 One header row holds everything: 頁面 and ＋ on the left; 預覽, 字型, settings and export on the right. Writing fills the window, with a readable line length on wide screens. The font and settings panels show the paper while they are open, so each change is visible at once: a side panel on computers and in landscape, a sheet from the bottom on an upright phone. Panels close with ×, Escape or a tap outside, and focus returns to the button that opened them. Messages about a full page or failed saving appear under the header only when needed.
 
 Controls are at least 44 px tall and text is 17 px or larger. Tests cover narrow screens, tablet layout, rotation with Settings open, dismissal and focus restoration, fonts, drafts and export dimensions.
+
+## Built-in master fonts
+
+`app/public/masters/` holds the complete WOFF2 files and `app/master-list.js` lists them with their sizes, hashes and a tiny sample of each name for the font panel. They are not part of the service worker's release cache. Once the app is ready offline, `app/masters.js` saves them one at a time in their own cache (`inkstone-master-fonts-v1`), so opening, writing and later updates never wait for them. Interrupted downloads continue on reconnection or the next launch, devices that ask to save data fetch a font only when it is chosen, and Settings shows the real state. Until a chosen font arrives, the page shows in Noto Serif and says so; export waits for the right font.
+
+A copy someone added by hand that is byte-for-byte the same gives way to the built-in font once that one is saved; pages keep their font id and `inkstone-font-aliases` points it to the built-in font. Other versions stay, marked 自行加入. To update the fonts, replace the files and the list together. The sources and credits are in `licenses/six-master-fonts/`.
 
 ## Character spacing 字距
 

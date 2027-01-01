@@ -19,7 +19,7 @@ svg{flex-shrink:0}
 header{display:flex;flex-shrink:0;align-items:center;gap:6px;height:60px;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 header .gap{flex:1}
 .notice{flex-shrink:0;margin:0;padding:8px 24px;background:#f6e6dc;color:#7a321e;text-align:center}
-.notice:empty{display:none}
+.notice:empty{display:none}.notice.calm{background:var(--soft);color:var(--ink)}
 main{display:flex;flex:1;min-height:0}
 .writing,.workspace{flex:1;min-width:0;min-height:0}
 body[data-view=write] .workspace,body[data-view=preview] .writing{display:none}
@@ -58,6 +58,8 @@ section+section{margin-top:22px;padding-top:20px;border-top:1px solid var(--line
 .text-button{margin:-4px 0 8px -12px;text-decoration:underline;text-underline-offset:4px}
 .hint{font-size:17px;font-weight:500;color:#3d4b38}.hint+.hint{margin-top:8px}
 
+.provided-fonts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.provided-fonts button{min-height:60px;border-color:var(--line)}.provided-fonts button[aria-pressed=true]{border-color:#879a76}
 .row{display:flex;align-items:center;gap:4px;margin-top:8px}
 .row>button:first-child{flex:1;min-width:0;min-height:64px;padding:8px 14px;border-color:var(--line);text-align:left}
 .row>button[aria-pressed=true]:first-child,.row>button[aria-current=true]:first-child{border-color:#879a76}

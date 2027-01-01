@@ -2,7 +2,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const base = '/ChineseEditor/';
 function files(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?files(`${dir}/${f.name}`):[`${dir}/${f.name}`]);}
-const entries=files('dist').filter(p=>!p.endsWith('/sw.js')).sort();
+// The master fonts are saved by app/masters.js after the app itself is ready offline.
+const entries=files('dist').filter(p=>!p.endsWith('/sw.js')&&!p.startsWith('dist/masters/')).sort();
 const hash=createHash('sha256');for(const file of entries)hash.update(file).update(readFileSync(file));
 const template=readFileSync('scripts/service-worker.template.js','utf8');
 hash.update(template);
