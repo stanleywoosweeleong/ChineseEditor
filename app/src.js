@@ -308,10 +308,13 @@ addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dr
 const spacingKey = () => state.orientation === 'vertical' ? 'verticalSpacing' : 'horizontalSpacing';
 const options = [['size', 'size'], ['paper', 'paper'], ['ink', 'ink']];
 for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => { b.onclick = () => { state[key] = b.dataset[attribute]; save(); }; });
-$('#fontSize').oninput = e => { state.fontSize = SIZES[e.target.value]; save(); };
-for (const key of ['weight', 'spacing']) $('#' + key).oninput = e => { state[key] = Number(e.target.value); save(); };
+// A slider can move many times before the screen is drawn again; one drawing for all of them keeps it smooth.
+let sliding = 0;
+const slide = (id, change) => { $('#' + id).oninput = e => { change(Number(e.target.value)); sliding ||= requestAnimationFrame(() => { sliding = 0; save(); }); }; };
+slide('fontSize', value => { state.fontSize = SIZES[value]; });
+for (const key of ['weight', 'spacing']) slide(key, value => { state[key] = value; });
 $('#title').oninput = e => { state.title = e.target.value; save(); listPages(); };
-$('#characterSpacing').oninput = e => { state[spacingKey()] = Number(e.target.value); save(); };
+slide('characterSpacing', value => { state[spacingKey()] = value; });
 $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
 
 // Writing
