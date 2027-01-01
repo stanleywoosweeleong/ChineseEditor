@@ -23,6 +23,7 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 - A4 (2480 × 3508) and Letter (2550 × 3300) PNGs suitable for printing at 300 ppi. Select the corresponding paper dimensions when printing; browser-generated PNG metadata does not enforce print sizing.
 - Each paragraph is aligned left, center or right (top, middle or bottom in vertical writing) with the three buttons under the paper.
 - The screen and the export use the same layout, so line breaks always match. Exports are blocked when text exceeds the single page; the part that does not fit shows in red beside the paper.
+- 匯出 shows the finished PNG itself before it is downloaded or shared; the window keeps its size while the picture is made.
 - Web Share API sends the PNG through the device share sheet. Choose WhatsApp where installed and available. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
 - One view, multiple saved pages, and autosave. No server database or analytics.
 
@@ -52,7 +53,7 @@ Controls are at least 44 px tall and text is 17 px or larger. Tests cover narrow
 
 ## Built-in master fonts
 
-`app/public/masters/` holds the complete WOFF2 files and `app/master-list.js` lists them with their sizes, hashes and a tiny sample of each name for the font list. They are not part of the service worker's release cache. Once the app is ready offline, `app/masters.js` saves them one at a time in their own cache (`inkstone-master-fonts-v1`), so opening, writing and later updates never wait for them. Interrupted downloads continue on reconnection or the next launch, devices that ask to save data fetch a font only when it is chosen, and Settings shows the real state. Until a chosen font arrives, the page shows in Noto Serif and says so; export waits for the right font.
+`app/public/masters/` holds the complete WOFF2 files and `app/master-list.js` lists them with their sizes, hashes and a tiny sample of each name for the font list. They are not part of the service worker's release cache. Once the app is ready offline, `app/masters.js` saves them one at a time in their own cache (`inkstone-master-fonts-v1`), so opening, writing and later updates never wait for them. Interrupted downloads continue on reconnection or the next launch, devices that ask to save data fetch a font only when it is chosen, and Settings says the app works offline only once they are all saved. Until a chosen font arrives, the page shows in Noto Serif and says so; export waits for the right font.
 
 A copy someone added by hand that is byte-for-byte the same gives way to the built-in font once that one is saved; pages keep their font id and `inkstone-font-aliases` points it to the built-in font. Other versions stay, marked 自行加入. To update the fonts, replace the files and the list together. The sources and credits are in `licenses/six-master-fonts/`.
 

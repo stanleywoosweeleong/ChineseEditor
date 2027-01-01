@@ -64,7 +64,7 @@ ${panel('settings', '設定', `
   <section>${slider('fontSize','字級',18,64,1)}${slider('characterSpacing','字距',-0.1,1,0.01)}<button id="reset-tracking" class="text-button">字距歸零</button>${slider('spacing','行距',1.2,2.8,0.1)}</section>
   <section><h3>墨色</h3><div class="choices">${[['#303a32','松煙綠'],['#202020','濃墨黑'],['#666957','苔蘚綠'],['#80433a','硃砂紅']].map(([c,n]) => `<button class="ink" data-ink="${c}" style="--ink:${c}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div></section>
   <section><h3>紙張</h3><div class="choices">${choice('size','A4','A4')}${choice('size','Letter','美式信紙')}</div><div class="choices">${choice('paper','raw','生宣')}${choice('paper','sized','熟宣')}</div></section>`)}
-<dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><p id="export-details"></p><button id="download" class="primary wide">下載圖片</button><button id="share" class="wide">分享圖片</button><p id="export-status" role="status"></p></div></dialog>
+<dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><div class="export-preview"><div class="export-page"><img id="export-image" alt="將匯出的圖片" hidden></div></div><div class="export-actions"><div class="export-note"><p id="export-details"></p><p id="export-status" role="status"></p></div><div class="choices"><button id="download" class="primary">下載圖片</button><button id="share">分享圖片</button></div></div></div></dialog>
 <div id="drop" aria-hidden="true">放開以加入字型</div>
 <div id="toast" role="status"></div>`;
 
@@ -94,7 +94,7 @@ document.querySelectorAll('dialog').forEach(dialog => {
 });
 const pagesDialog = setupPanel('pages', $('#pages-button'), { open: listPages });
 setupPanel('settings', $('#settings'), { styling: true, open: openFonts });
-initializeOffline($('#settings-dialog .panel-body'), () => !importing && save());
+const fontsSaved = initializeOffline($('#settings-dialog .panel-body'), () => !importing && save());
 
 function notify(message) {
   const toast = $('#toast');
@@ -301,9 +301,10 @@ let renderToken = 0, ready = false, zoomed = false, texture = {};
 const dimensions = () => state.size === 'A4' ? [210/25.4*96, 297/25.4*96] : [816, 1056];
 const layoutPage = () => layoutText(measuring, {...state, font: activeFont()}, ...dimensions());
 function random(seed) { return () => { seed = (seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
+const PAPER = { raw: '#f2eddf', sized: '#f6f0e3' };
 function paintPaper(c, w, h) {
   const raw = state.paper === 'raw', rng = random(82);
-  c.fillStyle = raw ? '#f2eddf' : '#f6f0e3';
+  c.fillStyle = raw ? PAPER.raw : PAPER.sized;
   c.fillRect(0, 0, w, h);
   for (let i = 0; i < (raw ? 25000 : 10000); i++) {
     const x = rng()*w, y = rng()*h;
@@ -371,15 +372,26 @@ async function render() {
 // The keyboard opening is a resize too: the line being written must stay above it.
 new ResizeObserver(() => { paint(); editor.reveal(); }).observe($('.workspace'));
 
-// Export
+// Export. The preview is the file itself, in a frame that has its final size from the start.
+let making = 0;
+function previewFile(file) {
+  const image = $('#export-image');
+  if (image.src) URL.revokeObjectURL(image.src);
+  image.hidden = !file;
+  if (file) image.src = URL.createObjectURL(file); else image.removeAttribute('src');
+}
 $('#export').onclick = async () => {
+  const run = ++making, [w, h] = dimensions();
+  previewFile(null);
+  $('.export-page').style.setProperty('--ratio', w / h);
+  $('.export-page').style.background = PAPER[state.paper] || PAPER.raw;
   $('#export-dialog').showModal();
   $('#export-details').textContent = '';
   $('#export-status').textContent = '正在製作圖片…';
   $('#download').disabled = $('#share').disabled = true;
   try {
     await prepareFont(true);
-    const [w, h] = dimensions(), layout = layoutPage();
+    const layout = layoutPage();
     if (layout.overflow) throw new Error('文字超出一頁，請縮小字級或減少文字後再匯出。');
     const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
     canvas.width = Math.round(w * 300/96); canvas.height = Math.round(h * 300/96);
@@ -387,15 +399,17 @@ $('#export').onclick = async () => {
     paintPaper(c, w, h);
     paintText(c, layout);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (run !== making) return;
     if (!blob) throw new Error('圖片製作失敗，請再試一次。');
     prepared = new File([blob], (state.title.replace(/[^\p{L}\p{N}\s_-]/gu, '').trim() || '墨') + '.png', {type:'image/png'});
+    previewFile(prepared);
     $('#export-details').textContent = `${paperName()} · ${canvas.width} × ${canvas.height} 像素`;
     $('#export-status').textContent = '';
     $('#download').disabled = $('#share').disabled = false;
-  } catch (e) { $('#export-status').textContent = chinese(e) || '圖片製作失敗，請再試一次。'; }
+  } catch (e) { if (run === making) $('#export-status').textContent = chinese(e) || '圖片製作失敗，請再試一次。'; }
 };
 $('#close-dialog').onclick = () => $('#export-dialog').close();
-$('#export-dialog').addEventListener('close', () => leave($('#export')));
+$('#export-dialog').addEventListener('close', () => { making++; previewFile(null); leave($('#export')); });
 $('#download').onclick = () => {
   if (!prepared) return;
   const url = URL.createObjectURL(prepared), a = document.createElement('a');
@@ -426,12 +440,6 @@ if (!editor.touch()) editor.focus();
 fonts.ready.then(useFont);
 
 // Once the app itself is ready offline, save the master fonts in the background.
-const mastersStatus = document.createElement('p'); mastersStatus.className = 'hint'; mastersStatus.id = 'masters-status';
-$('#offline-status').after(mastersStatus);
-const saveMasters = () => masters.saveAll((count, step) => {
-  mastersStatus.textContent = count === masters.list.length ? '六種書體可離線使用。'
-    : step === 'thrifty' ? '六種書體在選用時下載。'
-    : `六種書體已下載 ${count}／${masters.list.length}${{ waiting: '，連線後繼續。', full: '，裝置空間不足。' }[step] || '…'}`;
-});
+const saveMasters = () => masters.saveAll((count, step) => fontsSaved(count === masters.list.length ? 'saved' : step));
 navigator.serviceWorker?.ready.then(saveMasters);
 addEventListener('online', () => { useFont(); navigator.serviceWorker?.ready.then(saveMasters); });

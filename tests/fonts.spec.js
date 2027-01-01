@@ -57,6 +57,6 @@ test('a built-in master font is fetched when chosen, kept, and works offline', a
  await page.goto('./'); await page.locator('#settings').click(); await expect(page.locator('.provided-fonts [data-font]')).toHaveCount(8);
  await page.locator('[data-font=master-yan]').click(); await expect.poll(() => family(page), { timeout: 30000 }).toContain('master-yan'); await page.locator('#close-settings').click();
  await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => !!navigator.serviceWorker.controller);
- await page.locator('#settings').click(); await expect(page.locator('#masters-status')).toContainText('可離線使用', { timeout: 60000 });
+ await page.locator('#settings').click(); await expect(page.locator('#offline-status')).toContainText('可離線使用', { timeout: 60000 });
  await context.setOffline(true); await page.reload(); await expect.poll(() => family(page)).toContain('master-yan');
 });

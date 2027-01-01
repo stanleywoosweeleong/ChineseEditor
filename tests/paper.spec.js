@@ -32,3 +32,11 @@ test('the bar fits the narrowest phone in one row and changes direction without 
  await page.locator('[data-direction=horizontal]').click(); await expect(page.locator('[data-direction=horizontal]')).toHaveAttribute('aria-pressed', 'true');
  expect(await selection(page)).toEqual([0, 0]); await expect(page.locator('#text')).toBeFocused(); await expect(page.locator('[data-align=center]')).toHaveAttribute('aria-pressed', 'true');
 });
+for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [844, 390]]) test(`the export window previews the file itself and keeps its size at ${width}x${height}`, async ({ page }) => {
+ await page.setViewportSize({ width, height }); await page.goto('./');
+ await page.locator('#export').click(); const before = await page.locator('.export-page').boundingBox();
+ await expect(page.locator('#download')).toBeEnabled(); await expect(page.locator('#export-image')).toBeVisible();
+ expect(await page.locator('.export-page').boundingBox()).toEqual(before);
+ await expect.poll(() => page.locator('#export-image').evaluate(i => [i.naturalWidth, i.naturalHeight])).toEqual([2480, 3508]);
+ for (const id of ['#download', '#share', '.export-page']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+});

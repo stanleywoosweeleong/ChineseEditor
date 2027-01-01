@@ -6,13 +6,13 @@ test('manifest has a dedicated identity and installable icons',async({page,reque
  for(const icon of manifest.icons){const response=await request.get('/ChineseEditor/'+icon.src);expect(response.ok()).toBeTruthy();const bytes=await response.body();const [width,height]=icon.sizes.split('x').map(Number);expect(bytes.readUInt32BE(16)).toBe(width);expect(bytes.readUInt32BE(20)).toBe(height);}
 });
 test('offline app, Chinese fonts, imported fonts and export survive reload without touching other app caches',async({page,context})=>{
- test.setTimeout(60000);
+ test.setTimeout(120000);
  await page.addInitScript(()=>{window.otherCache=caches.open('chinese-bible-test-cache').then(c=>c.put('/ChineseBible/test',new Response('other app')));});
  await page.goto('./');await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  expect(await page.evaluate(async()=> (await navigator.serviceWorker.getRegistration()).scope)).toContain('/ChineseEditor/');
  await page.locator('#text').fill('離線書寫\n清風徐來');await page.locator('#settings').click();
  const dir='node_modules/@fontsource/noto-serif-sc/files/';const font=fs.readdirSync(dir).find(f=>f.includes('-latin-400-normal.woff2'));await page.locator('#font-file').setInputFiles(dir+font);await expect(page.locator('#text')).toHaveCSS('font-family',/custom-/);const selected=await page.locator('#text').evaluate(el=>el.style.fontFamily);
- await expect(page.locator('#offline-status')).toContainText('可離線使用');
+ await expect(page.locator('#offline-status')).toContainText('可離線使用',{timeout:60000});
  await context.setOffline(true);await page.reload();await expect(page.locator('#text')).toHaveValue('離線書寫\n清風徐來');await expect.poll(()=>page.locator('#text').evaluate(el=>el.style.fontFamily)).toBe(selected);
  await page.locator('#settings').click();await page.locator('[data-font="Noto Sans SC"]').click();await page.locator('#close-settings').click();await page.locator('#text').fill('離線新增漢字：龍鳳山河');
  await page.locator('#export').click();await expect(page.locator('#download')).toBeEnabled();await expect(page.locator('#export-details')).toContainText('2480 × 3508');
