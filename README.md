@@ -25,7 +25,7 @@ Build with `npm run build`. Serve `dist/` over HTTPS for native file sharing.
 - The screen and the export use the same layout, so line breaks always match. Exports are blocked when text exceeds the single page; the part that does not fit shows in red beside the paper.
 - 匯出 shows the finished PNG itself before it is downloaded or shared; the window keeps its size while the picture is made.
 - One button sends the PNG through the system share window, on computers and phones alike; WhatsApp is among the choices and receives the picture itself. Computer browsers that cannot share files get 複製到 WhatsApp in its place: no link can carry a picture into WhatsApp, so it copies the PNG and offers a link to open WhatsApp (or WhatsApp Web) and paste it. Otherwise download and attach manually. No automatic sending or WhatsApp account integration.
-- 分享軟件 at the end of 設定 unfolds the share box for the app itself: QR code, Woo Brothers link, address, WhatsApp, copy and the system share menu. A shared link shows a preview picture in WhatsApp.
+- 分享軟件 at the end of 設定 opens the share box for the app itself: QR code, Woo Brothers link, address, WhatsApp, copy and the system share menu. A shared link shows a preview picture in WhatsApp.
 - One view, multiple saved pages, and autosave. No server database or analytics.
 
 ## Limits
@@ -54,7 +54,7 @@ Controls are at least 44 px tall and text is 17 px or larger. Tests cover narrow
 
 ## Share box
 
-Follows the Woo Brothers share-box standard of the sibling apps (checked by `tests/share-box-test.js` in the WoodVinegar repository, which needs 設定 and then 分享軟件 opened first): QR code, scan hint, 更多軟件 with the Woo Brothers link, address, 用 WhatsApp 分享, 複製連結, 更多選項. Its markup, the QR code included, is in `app/index.html` and is moved to the end of 設定 when the app starts, so the link is in the page before any script runs and everything but sending works offline. If the app's address changes, replace it there, in the Open Graph tags and in the QR code. The link preview is `app/public/icons/inkstone-preview.jpg` (1200 × 630): 李白's 靜夜思 in the built-in 顏真卿書體 on the app's 生宣 paper.
+Follows the Woo Brothers share-box standard of the sibling apps (checked by `tests/share-box-test.js` in the WoodVinegar repository, which needs 設定 and then 分享軟件 opened first): QR code, scan hint, 更多軟件 with the Woo Brothers link, address, 用 WhatsApp 分享, 複製連結, 更多選項. Its markup, the QR code included, is in `app/index.html` and is moved into the 設定 panel when the app starts, where it takes over the panel until the back chevron or Escape returns to 設定, so the link is in the page before any script runs and everything but sending works offline. If the app's address changes, replace it there, in the Open Graph tags and in the QR code. The link preview is `app/public/icons/inkstone-preview.jpg` (1200 × 630): 李白's 靜夜思 in the built-in 顏真卿書體 on the app's 生宣 paper.
 
 ## Built-in master fonts
 

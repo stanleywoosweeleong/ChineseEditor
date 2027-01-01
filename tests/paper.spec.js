@@ -40,3 +40,14 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [844, 390]])
  await expect.poll(() => page.locator('#export-image').evaluate(i => [i.naturalWidth, i.naturalHeight])).toEqual([2480, 3508]);
  for (const id of ['#download', await page.locator('#copy-picture').isVisible() ? '#copy-picture' : '#share', '.export-page']) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
 });
+// Every label, icon included, stays inside its button with its padding, also with a wide system font.
+for (const width of [320, 360, 390, 440, 500, 1280]) for (const size of [17, 21, 26]) test(`labels fit their buttons at ${width}px with ${size}px text`, async ({ page }) => {
+ await page.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: () => true }); Object.defineProperty(navigator, 'share', { value: async () => {} }); });
+ await page.setViewportSize({ width, height: 800 }); await page.goto('./'); await page.addStyleTag({ content: `body{font-size:${size}px!important}` });
+ const tight = scope => page.locator(scope).evaluate(root => [...root.querySelectorAll('button,.wide')].filter(b => b.offsetParent && b.textContent.trim()).filter(b => {
+  const range = document.createRange(); range.selectNodeContents(b); const label = range.getBoundingClientRect(), box = b.getBoundingClientRect();
+  return label.left < box.left + 4 || label.right > box.right - 4 || label.top < box.top || label.bottom > box.bottom || box.right > root.getBoundingClientRect().right;
+ }).map(b => b.textContent.trim()));
+ await page.locator('#export').click(); await expect(page.locator('#share')).toBeVisible(); expect(await tight('#export-dialog')).toEqual([]); await page.locator('#close-dialog').click();
+ await page.locator('#settings').click(); expect(await tight('#settings-dialog')).toEqual([]); await page.locator('#share-app').click(); expect(await tight('#settings-dialog')).toEqual([]);
+});

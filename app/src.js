@@ -29,7 +29,9 @@ const paperName = () => state.size === 'Letter' ? '美式信紙' : 'A4';
 const svg = body => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const icons = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  back: svg('<path d="M15 5l-7 7 7 7"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  share: svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/>'),
   save: svg('<path d="M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 16v4h15v-4"/>'),
   // The arrow is the first line of writing; the others follow it.
   vertical: svg('<path d="M18.5 4v16M15.5 17l3 3 3-3M10.5 4v16M4 4v16"/>'),
@@ -94,7 +96,7 @@ document.querySelectorAll('dialog').forEach(dialog => {
   dialog.addEventListener('click', e => { if (pressed && outside(e)) dialog.close(); });
 });
 const pagesDialog = setupPanel('pages', $('#pages-button'), { open: listPages });
-setupPanel('settings', $('#settings'), { styling: true, open: () => { $('#share-app').open = false; openFonts(); } });
+const settingsDialog = setupPanel('settings', $('#settings'), { styling: true, open: openFonts });
 $('#share-copy').onclick = async () => {
   const address = $('#share-url').textContent;
   let copied = true;
@@ -111,10 +113,25 @@ $('#share-more').onclick = () => {
 };
 const fontsSaved = initializeOffline($('#settings-dialog .panel-body'), () => !importing && save());
 // The share box, last in 設定, passes on the app itself; 匯出 passes on the page that was written.
-$('#settings-dialog .panel-body').append($('#share-section'));
-$('#share-section').hidden = false;
+// It takes over the panel; the back chevron returns to the same place in 設定.
+const settingsBody = $('#settings-dialog .panel-body'), shareView = $('#share-view');
+settingsBody.insertAdjacentHTML('beforeend', `<section><button id="share-app" class="wide">${icons.share}分享軟件</button></section>`);
+settingsBody.after(shareView);
+$('#settings-heading').insertAdjacentHTML('beforebegin', `<button id="share-back" class="back" aria-label="返回" title="返回" hidden>${icons.back}</button>`);
 $('#share-more').hidden = !navigator.share;
-$('#share-app').ontoggle = e => { if (e.target.open) e.target.scrollIntoView({ block: 'start' }); };
+let settingsPlace = 0;
+function showShare(on) {
+  if (on) settingsPlace = settingsDialog.scrollTop;
+  settingsBody.hidden = on;
+  shareView.hidden = $('#share-back').hidden = !on;
+  $('#settings-heading').textContent = on ? '分享軟件' : '設定';
+  settingsDialog.scrollTop = on ? 0 : settingsPlace;
+}
+$('#share-app').onclick = () => { showShare(true); $('#share-back').focus(); };
+$('#share-back').onclick = () => { showShare(false); $('#share-app').focus({ preventScroll: true }); };
+// Escape, or Back on Android, goes one step at a time.
+settingsDialog.addEventListener('cancel', e => { if (!shareView.hidden) { e.preventDefault(); $('#share-back').onclick(); } });
+settingsDialog.addEventListener('close', () => { settingsPlace = 0; showShare(false); });
 
 function notify(message) {
   const toast = $('#toast');
