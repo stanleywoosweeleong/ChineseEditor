@@ -9,11 +9,12 @@ import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
 import { fingerprint, keepLastPage, PICTURE_SCALE, readLastPage } from './last-page.js';
 import { followKeyboard, pointer } from './viewport.js';
+import { carryKept, loadTable, tableReady, toTraditional } from './traditional.js';
 import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
 
 const $ = s => document.querySelector(s);
-const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'靜好的午後',orientation:'vertical',paper:'raw',size:'A4',font:FALLBACK,fontSize:32,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32',aligns:[]};
+const defaults = {text:'把日子寫成詩\n\n一窗風月，一盞清茶。\n在留白之間，安放日常。\n讓心慢下來，\n聽見文字的聲音。',title:'靜好的午後',orientation:'vertical',paper:'raw',size:'A4',font:FALLBACK,fontSize:32,spacing:1.8,horizontalSpacing:0,verticalSpacing:0,margin:80,ink:'#303a32',aligns:[],kept:[]};
 let state = {...defaults};
 try {
   const saved = JSON.parse(localStorage.getItem('inkstone-draft') || '{}');
@@ -23,12 +24,12 @@ try {
 if (state.title === 'A quiet afternoon') state.title = '靜好的午後';
 if (state.title === 'Untitled page') state.title = '未命名作品';
 const pages = openPages(state);
-const opened = page => ({...defaults, ...page, text: page.text.replace(/\r\n?/g, '\n'), aligns: Array.isArray(page.aligns) ? page.aligns : []});
+const opened = page => ({...defaults, ...page, text: page.text.replace(/\r\n?/g, '\n'), aligns: Array.isArray(page.aligns) ? page.aligns : [], kept: Array.isArray(page.kept) ? page.kept : []});
 state = opened(pages.current());
 
 const fonts = createFonts();
 // Everything the page on the screen is drawn from.
-const pageKey = () => fingerprint([state.text, state.aligns, fonts.resolve(state.font), state.fontSize, state.spacing, state.horizontalSpacing, state.verticalSpacing, state.margin, state.ink, state.orientation, state.paper, state.size]);
+const pageKey = () => fingerprint([state.text, state.kept, state.aligns, fonts.resolve(state.font), state.fontSize, state.spacing, state.horizontalSpacing, state.verticalSpacing, state.margin, state.ink, state.orientation, state.paper, state.size]);
 const openingKey = pageKey(), lastPage = readLastPage(openingKey);
 // Settles once the writing is on the screen: what can wait, waits for it.
 let settle; const settled = new Promise(resolve => { settle = resolve; });
@@ -183,6 +184,7 @@ function loadPage() {
   state = opened(pages.current());
   prepared = null;
   undone.clear();
+  startTyped();
   showState();
   update();
   useFont();
@@ -209,7 +211,7 @@ function listPages() {
 }
 $('#reset').onclick = () => {
   if (!save()) { pageError(); return; }
-  try { pages.create({...state, text:'', title:'未命名作品', aligns:[]}); loadPage(); editor.focus(); } catch { pageError(); }
+  try { pages.create({...state, text:'', title:'未命名作品', aligns:[], kept:[]}); loadPage(); editor.focus(); } catch { pageError(); }
 };
 
 // Fonts
@@ -230,7 +232,7 @@ async function useFont() {
   clearInterval(timer);
   if (request !== fontRequest) return;
   status.textContent = ok ? '' : `${fonts.name(id)}尚未下載，連線後會自動套用。`;
-  if (ok) update();
+  if (ok) { await prepareTable(id); update(); }
 }
 function pickFont(id) { state.font = id; save(); useFont(); }
 function fontButton(id, label, family) {
@@ -309,7 +311,7 @@ $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
 // Writing
 const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint();
   // Enlarged, 直書 shows from its first column on, unless the caret is further along.
-  if (on && state.orientation === 'vertical') $('.workspace').scrollLeft = $('.workspace').scrollWidth; }, onMove: showAlign });
+  if (on && state.orientation === 'vertical') $('.workspace').scrollLeft = $('.workspace').scrollWidth; }, onMove: showAlign, onCommit: () => { keepTyped(); save(); } });
 // Undo brings paragraphs back; this brings their alignment back with them.
 const undone = new Map();
 $('#text').addEventListener('input', e => {
@@ -318,9 +320,20 @@ $('#text').addEventListener('input', e => {
   undone.set(before, state.aligns);
   state.aligns = kept && text.split('\n').length !== before.split('\n').length ? kept : carryAligns(state.aligns, before, text, e.target.selectionEnd);
   state.text = text;
+  keepTyped();
   save();
   editor.reveal();
 });
+// A character typed again where it had been changed stays as typed. Edits are followed from what
+// stood there when nothing was being composed.
+let typed = null;
+const startTyped = () => { typed = { text: state.text, kept: state.kept, removed: null }; };
+function keepTyped() {
+  const { kept, removed } = carryKept(typed.kept, typed.text, state.text, $('#text').selectionEnd, typed.removed, drawnText(typed.text, typed.kept));
+  state.kept = kept;
+  if (!editor.composing()) typed = { text: state.text, kept, removed };
+}
+startTyped();
 const NEXT_ALIGN = { start: 'center', center: 'end', end: 'start' };
 function showAlign() {
   const [from, to] = editor.paragraphs(), vertical = state.orientation === 'vertical';
@@ -386,7 +399,11 @@ let renderToken = 0, zoomed = false, texture = {};
 // Until the page is live it shows its last picture, or bare paper when there is none that matches.
 let live = false, picture = null, drawnKey, keptKey;
 const dimensions = () => state.size === 'A4' ? [210/25.4*96, 297/25.4*96] : [816, 1056];
-const layoutPage = () => layoutText(measuring, {...state, font: activeFont()}, ...dimensions());
+// With a master font, Simplified writing is drawn in Traditional; a word still being composed waits.
+const inTraditional = id => fonts.isMaster(id) || fonts.sameNameAsMaster(id);
+const drawnText = (text, kept, busy = null) => inTraditional(activeFont()) ? toTraditional(text, { kept, busy }) : text;
+const prepareTable = async id => !inTraditional(id) || tableReady() || loadTable();
+const layoutPage = () => layoutText(measuring, {...state, text: drawnText(state.text, state.kept, editor.composing()), font: activeFont()}, ...dimensions());
 function random(seed) { return () => { seed = (seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
 const PAPER = { raw: '#f2eddf', sized: '#f6f0e3' };
 function paintPaper(c, w, h) {
@@ -505,13 +522,15 @@ function paint() {
   $('#overflow').textContent = layout.overflow ? `紙張已滿，超出 ${layout.overflow} 字。請縮小字級或減少文字。` : '';
   editor.fit(layout, scale);
 }
-const loadGlyphs = family => took(`glyphs of ${family}`, () => document.fonts.load(`400 ${state.fontSize}px ${family}`, (state.text || '墨') + VERTICAL_FORMS).catch(() => {}));
+const loadGlyphs = family => took(`glyphs of ${family}`, () => document.fonts.load(`400 ${state.fontSize}px ${family}`, (drawnText(state.text, state.kept) || '墨') + VERTICAL_FORMS).catch(() => {}));
 async function prepareFont(complete = false) {
   const id = fonts.resolve(state.font);
   // Only fonts added by hand are in the database.
   if (!fonts.isProvided(id)) await fonts.ready;
   if (complete || !fonts.isMaster(id)) await fonts.ensure(id);
   if (complete && fonts.isMaster(id) && !fonts.usable(id)) throw new Error(`${fonts.name(id)}尚未下載，請連線後再匯出。`);
+  const table = await prepareTable(id);
+  if (complete && !table) throw new Error('繁體字表尚未下載，請連線後再匯出。');
   showFont();
   // Characters missing from the chosen font come from the bundled one, on every device.
   await loadGlyphs(fontStack(activeFont()));
@@ -540,7 +559,8 @@ async function openPage() {
     const id = fonts.resolve(state.font);
     if (!fonts.isProvided(id)) await fonts.ready;
     useFont();
-    await fonts.ensure(id);
+    await Promise.all([fonts.ensure(id), prepareTable(id)]);
+    await prepareTable(id);
     await loadGlyphs(`"${activeFont()}"`);
   })();
   // Without a picture, writing in another font is better than none.

@@ -3,7 +3,7 @@
 // fingerprint of everything it was drawn from; when the page differs in any way, it is not shown.
 const CACHE = 'inkstone-last-page-v1', ADDRESS = `${import.meta.env.BASE_URL}last-page`;
 // Raise this when the same page would be drawn differently.
-const DRAWING = 2;
+const DRAWING = 3;
 export const PICTURE_SCALE = 1.5;
 
 export function fingerprint(page) {

@@ -9,7 +9,7 @@ const span = ({ vertical, perLine, size, gap, inline }) => vertical ? (perLine +
 // Writing straight on the paper. The textarea lies over the paper with invisible text and
 // takes the typing, input methods, clipboard and undo; what is seen (writing, caret and
 // selection) is drawn from the same layout as the exported picture.
-export function createEditor({ text, sheet, stage, workspace, caret, marks }, { onZoom, onMove }) {
+export function createEditor({ text, sheet, stage, workspace, caret, marks }, { onZoom, onMove, onCommit }) {
   let layout, scale = 1, zoomed = false, row, known = -1, composing = null, frame = 0;
   const touch = pointer;
   const focused = () => document.activeElement === text;
@@ -108,17 +108,19 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks }, { 
   text.addEventListener('scroll', () => { text.scrollTop = 0; text.scrollLeft = 0; });
   text.addEventListener('compositionstart', () => { composing = { start: text.selectionStart, length: 0 }; });
   text.addEventListener('compositionupdate', e => { if (composing) composing.length = (e.data || '').length; });
-  text.addEventListener('compositionend', () => { composing = null; show(); });
+  text.addEventListener('compositionend', () => { composing = null; show(); onCommit(); });
   document.addEventListener('selectionchange', () => { if (focused() && anchor === null) { show(); cancelAnimationFrame(frame); frame = requestAnimationFrame(reveal); } });
 
   // The paper is enlarged while writing on a phone. It waits until the tap has been handled.
   let zoomTimer = 0;
   const zoom = on => { clearTimeout(zoomTimer); zoomTimer = setTimeout(() => { if (focused() === on) { zoomed = on && touch.matches; onZoom(zoomed); reveal(); } }, on ? 80 : 150); };
   text.addEventListener('focus', () => { show(); zoom(true); });
-  text.addEventListener('blur', () => { composing = null; show(); zoom(false); });
+  text.addEventListener('blur', () => { const unfinished = composing; composing = null; show(); zoom(false); if (unfinished) onCommit(); });
 
   return {
     reveal, touch: () => touch.matches,
+    // The word being composed, as [from, to].
+    composing: () => composing && [composing.start, composing.start + composing.length],
     focus: () => text.focus({ preventScroll: true }),
     // First and last paragraph of the selection, or the one with the caret.
     paragraphs: () => [text.selectionStart, text.selectionEnd].map(at => text.value.slice(0, at).split('\n').length - 1),
