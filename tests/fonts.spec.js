@@ -38,7 +38,7 @@ test('fonts and pages saved by the previous release survive, even beside a damag
   localStorage.setItem('inkstone-pages-v1', JSON.stringify({ active: 'p1', pages: [{ id: 'p1', data, updated: 1 }, { id: 'p2', data: { ...data, title: '第二', font: 'custom-gone' }, updated: 1 }] }));
  }, [...sample.buffer]);
  await page.reload(); await expect(page.locator('#text')).toHaveValue('舊作品，必須保留。'); await expect.poll(() => family(page)).toContain('custom-b-old');
- await page.locator('#fonts-button').click(); await expect(page.locator('.custom-font')).toHaveCount(2); await expect(page.locator('.custom-font').filter({ hasText: '壞檔' })).toContainText('無法讀取'); await page.locator('#close-fonts').click();
+ await page.locator('#fonts-button').click(); await expect(page.locator('.custom-font')).toHaveCount(2); await expect(page.locator('#font-list')).toContainText('測試書體'); await expect(page.locator('.custom-font').filter({ hasText: '壞檔' })).toContainText('無法讀取'); await page.locator('#close-fonts').click();
  await page.locator('#pages-button').click(); await page.locator('.open-page').filter({ hasText: '第二' }).click(); expect(await family(page)).not.toContain('custom'); await expect(page.locator('#title')).toHaveValue('第二');
 });
 test('vertical punctuation stays in the imported typeface', async ({ page }) => {

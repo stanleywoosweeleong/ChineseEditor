@@ -84,7 +84,8 @@ function createFonts() {
     if (!loading.has(id)) loading.set(id, (async () => {
       try {
         const record = await transaction('readonly', s => s.get(id));
-        names.set(id, record.name); sizes.set(id, record.data.byteLength);
+        // Fonts from earlier releases were stored under their file name.
+        names.set(id, await fontName(record.data, record.name)); sizes.set(id, record.data.byteLength);
         await activate(record);
         return true;
       } catch { loading.delete(id); return false; }

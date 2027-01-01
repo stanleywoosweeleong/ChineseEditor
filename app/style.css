@@ -88,5 +88,6 @@ section+section{margin-top:22px;padding-top:20px;border-top:1px solid var(--line
   .panel-heading{height:54px;padding-left:20px}
   .panel-body{padding-left:20px;padding-right:20px}
 }
+@media(max-width:370px){header{padding-inline:6px;gap:0}header button{padding:0 6px}}
 @media(max-height:500px) and (orientation:landscape){header{height:52px}.workspace{padding:16px}#page{width:min(100cqw,480px)}#title{height:44px;padding-top:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
