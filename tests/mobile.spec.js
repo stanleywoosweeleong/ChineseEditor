@@ -46,17 +46,17 @@ test('the app is exactly as tall as the screen, whatever page zoom the phone rep
   expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(715);
  }
 });
-test('while the keyboard is open there is one row, paper as wide as the screen, and the caret in view',async({page})=>{
+test('on a touch screen one row at the top holds every button, and none moves when the keyboard opens',async({page})=>{
  for(const width of [320,352,440]){
   await page.setViewportSize({width,height:715});await page.goto('./?keyboard=380');
-  await expect(page.locator('#settings')).toBeVisible();await page.locator('#text').focus();
-  await expect(page.locator('#settings')).not.toBeVisible();await expect(page.locator('#pages-button')).toBeVisible();
-  const header=await page.locator('header').boundingBox(),name=await page.locator('#pages-button').boundingBox();
-  for(const button of await page.locator('.bar button').all()){const b=await button.boundingBox();expect(b.y).toBeGreaterThanOrEqual(header.y);expect(b.y+b.height).toBeLessThanOrEqual(header.y+header.height);expect(b.x).toBeGreaterThanOrEqual(name.x+name.width);expect(b.x+b.width).toBeLessThanOrEqual(width);expect(Math.min(b.width,b.height)).toBeGreaterThanOrEqual(44);}
-  await expect.poll(async()=>(await page.locator('.sheet').boundingBox()).width).toBeGreaterThanOrEqual(width-30);
-  await page.keyboard.press('Control+End');const caret=await page.locator('#caret').boundingBox();expect(caret.y).toBeGreaterThanOrEqual(header.height);expect(caret.y).toBeLessThan(380);
-  await page.locator('[data-align=center]').click();await expect(page.locator('#text')).toBeFocused();
-  await page.locator('#text').blur();await expect(page.locator('#settings')).toBeVisible();
+  const ids=['#pages-button','#reset','#align','#direction','#settings','#export'],places=()=>Promise.all(ids.map(id=>page.locator(id).boundingBox()));
+  await expect(page.locator('.bar')).toBeHidden();const before=await places();let edge=0;
+  for(const b of before){expect(b.x).toBeGreaterThanOrEqual(edge-.5);edge=b.x+b.width;expect(Math.min(b.width,b.height)).toBeGreaterThanOrEqual(44);}
+  expect(edge).toBeLessThanOrEqual(width);
+  await page.locator('#text').focus();await page.keyboard.press('Control+End');await page.waitForTimeout(300);expect(await places()).toEqual(before);
+  const caret=await page.locator('#caret').boundingBox();expect(caret.y).toBeGreaterThanOrEqual(49);expect(caret.y).toBeLessThan(380);
+  for(const now of ['center','end','start']){await page.locator('#align').click();await expect(page.locator('#align')).toHaveAttribute('data-now',now);await expect(page.locator('#text')).toBeFocused();}
+  await page.locator('#text').blur();await page.waitForTimeout(300);expect(await places()).toEqual(before);
  }
 });
 test('on a phone the paper fills the space between header and bar, with no sheet and no side scrolling',async({page})=>{

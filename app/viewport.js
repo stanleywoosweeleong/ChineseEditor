@@ -19,24 +19,16 @@ const uncovered = Number(new URLSearchParams(location.search).get('keyboard'));
 export const pointer = uncovered ? { matches: true } : matchMedia('(pointer:coarse)');
 const view = () => uncovered && writing ? { width: document.documentElement.clientWidth, height: uncovered, offsetTop: 0 } : window.visualViewport;
 
-// Whether a keyboard is really there: not with a hardware keyboard, nor after Android's Back has put
-// it away. Browser toolbars cover less than a fifth of the page, a keyboard always more.
-export const covers = (view, pageWidth, tallest) => !!view && view.height * pinch(view, pageWidth) < tallest * .8;
-
 // Writing counts as going on for a moment after the field is left, so that what follows from the
 // keyboard closing happens in one step.
 let writing = false, leaving;
-const tallest = new Map();
 const inField = () => !!document.activeElement?.matches('textarea,input:not([type=range],[type=file])');
 
 export function fitWindow() {
-  const root = document.documentElement, width = root.clientWidth, space = keyboardSpace(view(), width, writing);
-  // Some browsers shorten the page itself for the keyboard; the tallest it has been is its full height.
-  tallest.set(width, Math.max(tallest.get(width) || 0, root.clientHeight));
+  const root = document.documentElement, space = keyboardSpace(view(), root.clientWidth, writing);
   for (const [name, value] of [['--typing-height', space?.height], ['--typing-top', space?.top]]) {
     if (value === undefined) root.style.removeProperty(name); else root.style.setProperty(name, `${value}px`);
   }
-  root.classList.toggle('keyboard', writing && pointer.matches && covers(view(), width, tallest.get(width)));
 }
 
 export function followKeyboard() {

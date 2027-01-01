@@ -8,7 +8,7 @@ import { initializeOffline } from './pwa.js';
 import { carryAligns, setAligns } from './align.js';
 import { createEditor } from './editor.js';
 import { fingerprint, keepLastPage, PICTURE_SCALE, readLastPage } from './last-page.js';
-import { followKeyboard } from './viewport.js';
+import { followKeyboard, pointer } from './viewport.js';
 import { shown, took, tookNow } from './timing.js';
 import { layoutText, paintText, spill, fontStack, VERTICAL_FORMS } from './text-layout.js';
 
@@ -68,7 +68,7 @@ $('#app').innerHTML = `
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
-  <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><button id="direction" class="icon"></button></div>
+  <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><button id="align" class="icon"></button><button id="direction" class="icon"></button></div>
 </main>
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
 ${panel('settings', '設定', `
@@ -79,6 +79,13 @@ ${panel('settings', '設定', `
 <dialog id="export-dialog" aria-labelledby="export-heading"><div class="panel-heading"><h2 id="export-heading">匯出圖片</h2><button id="close-dialog" class="close" aria-label="關閉匯出">${icons.close}</button></div><div class="panel-body"><div class="export-preview"><div class="export-page"><img id="export-image" alt="將匯出的圖片" hidden></div></div><div class="export-actions"><div class="export-note"><p id="export-details"></p><p id="export-status" role="status"></p></div><div class="choices"><button id="download" class="primary">下載圖片</button><button id="share" class="whatsapp">${icons.whatsapp}用 WhatsApp 或其他軟件分享</button><button id="copy-picture" class="whatsapp">${icons.whatsapp}複製到 WhatsApp</button></div></div></div></dialog>
 <div id="drop" aria-hidden="true">放開以加入字型</div>
 <div id="toast" role="status"></div>`;
+
+// With a touch screen there is one row, at the top, where neither the keyboard nor anything of the
+// phone's own reaches it: the same buttons in the same place, writing or not.
+if (pointer.matches) {
+  document.documentElement.classList.add('one-row');
+  $('#settings').before($('#align'), $('#direction'));
+}
 
 // Back to the writing on a computer; on a phone that would bring up the keyboard.
 const leave = button => editor.touch() ? button.focus() : editor.focus();
@@ -314,10 +321,16 @@ $('#text').addEventListener('input', e => {
   save();
   editor.reveal();
 });
+const NEXT_ALIGN = { start: 'center', center: 'end', end: 'start' };
 function showAlign() {
   const [from, to] = editor.paragraphs(), vertical = state.orientation === 'vertical';
   const names = vertical ? { start: '靠上', center: '置中', end: '靠下' } : { start: '靠左', center: '置中', end: '靠右' };
   $('.aligning').classList.toggle('upright', vertical);
+  // One button on a touch screen: it shows the alignment in use, and a tap changes to the next.
+  const button = $('#align'), now = state.aligns[from] || 'start';
+  if (button.dataset.now !== now) { button.dataset.now = now; button.innerHTML = icons[now]; }
+  button.classList.toggle('upright', vertical);
+  button.title = `${names[now]}，按一下改為${names[NEXT_ALIGN[now]]}`; button.setAttribute('aria-label', button.title);
   document.querySelectorAll('[data-align]').forEach(b => {
     const align = b.dataset.align;
     b.setAttribute('aria-label', names[align]); b.title = names[align];
@@ -325,7 +338,7 @@ function showAlign() {
   });
 }
 // The bar leaves the caret, and the phone's keyboard, where they are.
-$('.bar').addEventListener('mousedown', e => e.preventDefault());
+for (const part of [$('.bar'), $('#align'), $('#direction')]) part.addEventListener('mousedown', e => e.preventDefault());
 $('#direction').onclick = () => {
   state.orientation = state.orientation === 'vertical' ? 'horizontal' : 'vertical';
   save();
@@ -344,9 +357,9 @@ function showDirection() {
   button.title = now === 'vertical' ? '直書，按一下改為橫書' : '橫書，按一下改為直書';
   button.setAttribute('aria-label', button.title);
 }
-document.querySelectorAll('[data-align]').forEach(b => {
-  b.onclick = () => { state.aligns = setAligns(state.aligns, ...editor.paragraphs(), b.dataset.align); save(); editor.focus(); };
-});
+function setAlign(align) { state.aligns = setAligns(state.aligns, ...editor.paragraphs(), align); save(); }
+document.querySelectorAll('[data-align]').forEach(b => { b.onclick = () => { setAlign(b.dataset.align); editor.focus(); }; });
+$('#align').onclick = () => setAlign(NEXT_ALIGN[$('#align').dataset.now]);
 
 function update() {
   for (const [attribute, key] of options) document.querySelectorAll(`[data-${attribute}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attribute] === state[key])));
@@ -405,10 +418,12 @@ function paperTexture() {
 // which the exported picture keeps, shrink to a small one. Lines break exactly as in the picture.
 const EDGE = 14, tall = new Map(), smallScreen = matchMedia('(max-width:767px),(max-height:500px)');
 const wholeScreen = () => editor.touch() && smallScreen.matches;
+// Nothing is written under the line at the bottom of a phone's screen.
+const safeBottom = () => parseFloat(getComputedStyle($('.stage')).scrollPaddingBottom) || 0;
 function phoneScale(w, h, W, H) {
   // The keyboard covers part of the screen; that must not change the size of the writing.
   tall.set(W, Math.max(tall.get(W) || 0, H));
-  const size = state.fontSize, across = (W - 2 * EDGE) / (w - 2 * state.margin), down = (tall.get(W) - 2 * EDGE) / (h - 2 * state.margin);
+  const size = state.fontSize, across = (W - 2 * EDGE) / (w - 2 * state.margin), down = (tall.get(W) - 2 * EDGE - safeBottom()) / (h - 2 * state.margin);
   const fits = state.orientation === 'vertical' ? Math.max(Math.min(across, down), Math.min(across, 16 / size)) : W < tall.get(W) ? across : Math.min(across, Math.max(down, 24 / size));
   // Smaller writing is enlarged while it is being written, and then follows the caret sideways.
   return zoomed && fits * size < 15 ? 16 / size : fits;
@@ -431,7 +446,7 @@ function place(layout, W, H) {
   sheet.style.width = `${w * scale}px`; sheet.style.height = `${h * scale}px`;
   let view;
   if (full) {
-    const inner = Math.max(W, (w - 2 * layout.margin + (vertical ? extra : 0)) * scale + 2 * EDGE), deep = Math.max(H, (h - 2 * layout.margin + (vertical ? 0 : extra)) * scale + 2 * EDGE);
+    const inner = Math.max(W, (w - 2 * layout.margin + (vertical ? extra : 0)) * scale + 2 * EDGE), deep = Math.max(H, (h - 2 * layout.margin + (vertical ? 0 : extra)) * scale + 2 * EDGE + safeBottom());
     const left = vertical ? inner - EDGE - (w - layout.margin) * scale : (inner - w * scale) / 2, top = EDGE - layout.margin * scale;
     // 直書 grows to the left; what is in view stays where it is.
     const fromRight = vertical && stage.style.width ? area.scrollWidth - area.scrollLeft : W;
