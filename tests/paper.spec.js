@@ -4,7 +4,7 @@ const caret = page => page.locator('#caret').boundingBox();
 const selection = page => page.locator('#text').evaluate(t => [t.selectionStart, t.selectionEnd]);
 
 test('typing starts at once, and the caret moves down a vertical column', async ({ page }) => {
- await page.goto('./'); await page.locator('#reset').click(); await expect(page.locator('#text')).toBeFocused();
+ await page.goto('./'); await page.locator('#reset').click(); await expect(page.locator('#text')).toBeFocused(); await expect(page.locator('#caret')).toHaveCSS('animation-name', 'none');
  const start = await caret(page); await page.keyboard.type('山水'); const end = await caret(page);
  expect(end.y).toBeGreaterThan(start.y); expect(Math.abs(end.x - start.x)).toBeLessThan(1);
  await page.keyboard.press('Enter'); expect((await caret(page)).x).toBeLessThan(start.x);

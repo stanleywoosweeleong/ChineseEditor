@@ -27,9 +27,8 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks }, { 
     text.style.caretColor = range ? '#394d3b' : 'transparent';
     // An empty page shows its caret before the first tap, so it is clear where writing starts.
     caret.hidden = range || (!active && text.value !== '');
-    caret.classList.toggle('still', !active);
     const box = caretBox(layout, known, row);
-    place(caret, layout.vertical ? { ...box, y: box.y - 1 / scale, height: 2 / scale } : { ...box, x: box.x - 1 / scale, width: 2 / scale });
+    place(caret, layout.vertical ? { ...box, y: box.y - .75 / scale, height: 1.5 / scale } : { ...box, x: box.x - .75 / scale, width: 1.5 / scale });
     const boxes = range ? rangeBoxes(layout, from, to).map(b => [b, 'selected']) : [];
     if (composing) boxes.push(...rangeBoxes(layout, composing.start, composing.start + composing.length).map(b => [b, layout.vertical ? 'composing side' : 'composing']));
     marks.replaceChildren(...boxes.map(([b, name]) => { const mark = document.createElement('i'); mark.className = name; place(mark, b); return mark; }));
@@ -57,7 +56,6 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks }, { 
     if (anchor <= index) text.setSelectionRange(anchor, index, 'forward');
     else text.setSelectionRange(index, anchor, 'backward');
     known = index; row = atRow;
-    caret.style.animation = 'none'; caret.offsetWidth; caret.style.animation = '';
     show();
   }
   const hit = e => { const r = sheet.getBoundingClientRect(); return indexAt(layout, (e.clientX - r.left) / scale, (e.clientY - r.top) / scale); };

@@ -4,7 +4,7 @@
 [hidden]{display:none!important}
 body{margin:0;height:var(--editor-height,100dvh);overflow:hidden;min-width:300px;background:var(--bg);color:var(--ink);font:500 17px/1.5 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}
-input:not([type]){width:100%;min-height:52px;padding:0 14px;border:1px solid #879a76;border-radius:6px;background:#fff}
+input:not([type]){width:100%;min-height:52px;padding:0 14px;border:1px solid #879a76;border-radius:6px;background:#fff;caret-color:#6f8463;caret-animation:manual}
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:6px;background:none;font-weight:600;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s}
 button:disabled{opacity:.45;cursor:default}
 button[aria-pressed=true],button[aria-current=true]{background:var(--soft);border-color:#879a76}
@@ -31,9 +31,8 @@ main{display:flex;flex-direction:column;flex:1;min-height:0;background:#eeefe7}
 #marks{inset:0}#marks i{position:absolute}
 .selected{background:#5f7a5447}
 .composing{border-bottom:2px solid #5f7a54}.composing.side{border-bottom:0;border-right:2px solid #5f7a54}
-#caret{background:#8a3b28;border-radius:1px;pointer-events:none;animation:blink 1.1s steps(1) infinite}
-#caret.still{animation:none}
-@keyframes blink{50%{opacity:0}}
+/* A thin line that never blinks: it marks the place without drawing the eye. */
+#caret{background:#6f8463;pointer-events:none}
 #text{margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;font-weight:400;line-break:anywhere;word-break:break-all;white-space:break-spaces;text-orientation:upright;appearance:none}
 #text::selection{background:transparent;color:transparent}
 
