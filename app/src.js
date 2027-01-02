@@ -73,7 +73,6 @@ $('#app').innerHTML = `
 <p id="font-status" class="notice calm" role="status"></p>
 <main>
   <div class="workspace"><div class="stage"><div class="sheet"><canvas id="page" aria-hidden="true"></canvas><div id="marks"></div><textarea id="text" aria-label="書寫內容" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div id="caret" hidden></div></div></div></div>
-  <div id="choices" aria-hidden="true"></div>
   <div class="bar"><div class="aligning" role="group" aria-label="對齊">${['start', 'center', 'end'].map(align => `<button class="icon" data-align="${align}">${icons[align]}</button>`).join('')}</div><button id="align" class="icon"></button><button id="direction" class="icon"></button></div>
 </main>
 ${panel('pages', '頁面', '<label for="title">作品名稱</label><input id="title" maxlength="80" autocomplete="off"><div id="page-list"></div><p class="hint">清除網站資料會一併移除頁面與字型。</p>')}
@@ -319,7 +318,7 @@ slide('characterSpacing', value => { state[spacingKey()] = value; });
 $('#reset-tracking').onclick = () => { state[spacingKey()] = 0; save(); };
 
 // Writing
-const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks'), choices: $('#choices') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint();
+const editor = createEditor({ text: $('#text'), sheet: $('.sheet'), stage: $('.stage'), workspace: $('.workspace'), caret: $('#caret'), marks: $('#marks') }, { onZoom: on => { zoomed = on; document.body.classList.toggle('typing', on); paint();
   // Enlarged, 直書 shows from its first column on, unless the caret is further along.
   if (on && state.orientation === 'vertical') $('.workspace').scrollLeft = $('.workspace').scrollWidth; }, onMove: showAlign, onCommit: () => { keepTyped(); save(); } });
 // Undo brings paragraphs back; this brings their alignment back with them.

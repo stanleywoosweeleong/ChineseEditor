@@ -1,5 +1,4 @@
 import { apple, pointer } from './viewport.js';
-import { createChoices } from './choices.js';
 import { caretBox, indexAt, lineAt, rangeBoxes, step } from './text-layout.js';
 
 const words = new Intl.Segmenter('zh', { granularity: 'word' });
@@ -10,9 +9,9 @@ const span = ({ vertical, perLine, size, gap, inline }) => vertical ? (perLine +
 // Writing straight on the paper. The textarea lies over the paper with invisible text and
 // takes the typing, input methods, clipboard and undo; what is seen (writing, caret and
 // selection) is drawn from the same layout as the exported picture.
-export function createEditor({ text, sheet, stage, workspace, caret, marks, choices: strip }, { onZoom, onMove, onCommit }) {
+export function createEditor({ text, sheet, stage, workspace, caret, marks }, { onZoom, onMove, onCommit }) {
   let layout, scale = 1, zoomed = false, row, known = -1, composing = null, frame = 0;
-  const touch = pointer, choices = createChoices(strip, text);
+  const touch = pointer;
   const focused = () => document.activeElement === text;
   const head = () => text.selectionDirection === 'backward' ? text.selectionStart : text.selectionEnd;
   const place = (node, box) => {
@@ -36,11 +35,6 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks, choi
     marks.replaceChildren(...boxes.map(([b, name]) => { const mark = document.createElement('i'); mark.className = name; place(mark, b); return mark; }));
     lean(lineAt(layout, known, row).paragraph);
     onMove();
-    // The word being typed, or after it the caret.
-    if (!active || range && !composing) { choices.hide(); return; }
-    const word = composing?.length ? boxes.at(-1)[0] : null, rect = sheet.getBoundingClientRect(), y = n => rect.top + n * scale;
-    const at = word || (layout.vertical ? box : { y: box.y + box.height / 2 - layout.size * .6, height: layout.size * 1.2 });
-    choices.follow({ top: y(at.y), bottom: y(at.y + at.height) }, layout.vertical ? undefined : y(at.y + at.height / 2), !!word);
   }
   // The textarea can hold one alignment only, so it takes that of the paragraph being written.
   function lean(paragraph) {
@@ -55,7 +49,7 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks, choi
     const left = s.left + c.x * scale, top = s.top + c.y * scale, right = left + c.width * scale, bottom = top + c.height * scale;
     // Beside very large writing the caret can be longer than the room there is; then its middle shows.
     const shift = (from, to, start, end) => to - from > end - start ? (from + to - start - end) / 2 : Math.min(0, from - start) || Math.max(0, to - end);
-    workspace.scrollTop += shift(top, bottom, w.top + pad, w.bottom - Math.max(pad, choices.room()));
+    workspace.scrollTop += shift(top, bottom, w.top + pad, w.bottom - pad);
     workspace.scrollLeft += shift(left, right, w.left + 14, w.right - 14);
   }
   function select(anchor, index, atRow) {
@@ -110,7 +104,6 @@ export function createEditor({ text, sheet, stage, workspace, caret, marks, choi
     select(e.shiftKey ? (text.selectionDirection === 'backward' ? to : from) : next.index, next.index, next.row);
     reveal();
   });
-  workspace.addEventListener('scroll', () => { if (choices.room()) show(); }, { passive: true });
   text.addEventListener('scroll', () => { text.scrollTop = 0; text.scrollLeft = 0; });
   text.addEventListener('compositionstart', () => { composing = { start: text.selectionStart, length: 0 }; text.classList.toggle('composing', apple); });
   text.addEventListener('compositionupdate', e => { if (composing) composing.length = (e.data || '').length; });
